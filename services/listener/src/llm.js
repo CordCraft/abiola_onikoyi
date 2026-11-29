@@ -5,12 +5,12 @@ export const client = new Anthropic({ apiKey: config.anthropicKey });
 
 let fallbacksOk = true;
 
-// USD per million tokens: input, output, cache read, cache write (5 minute). Used only for the
-// running estimate on /health; the Anthropic console stays the source of truth.
+// USD per million tokens: input, output, cache read, cache write 5 minute, cache write 1 hour.
+// Used only for the running estimate on /health; the Anthropic console stays the source of truth.
 const PRICES = {
-  'claude-sonnet-5-5': [2, 10, 0.1, 2.5],
-  'claude-opus-5-5': [4, 20, 0.2, 5],
-  'claude-haiku-5-5': [0.1, 0.5, 0.01, 0.125],
+  'claude-sonnet-5-5': [2, 10, 0.1, 2.5, 4],
+  'claude-opus-5-5': [4, 20, 0.2, 5, 8],
+  'claude-haiku-5-5': [0.1, 0.5, 0.01, 0.125, 0.2],
 };
 
 // Per-label usage since the service started, so the next cost question is answered from
@@ -23,9 +23,10 @@ export function recordUsage(label, model, usage) {
   const input = usage.input_tokens || 0;
   const read = usage.cache_read_input_tokens || 0;
   const write = usage.cache_creation_input_tokens || 0;
+  const write1h = usage.cache_creation?.ephemeral_1h_input_tokens || 0;
   const out = usage.output_tokens || 0;
   const p = PRICES[model] || PRICES['claude-sonnet-5-5'];
-  const usd = (input * p[0] + out * p[1] + read * p[2] + write * p[3]) / 1e6;
+  const usd = (input * p[0] + out * p[1] + read * p[2] + (write - write1h) * p[3] + write1h * p[4]) / 1e6;
   s.calls += 1;
   s.input += input;
   s.cacheRead += read;

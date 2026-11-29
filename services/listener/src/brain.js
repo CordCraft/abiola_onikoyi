@@ -137,10 +137,10 @@ async function threadContext(batch) {
     `SELECT * FROM (
        SELECT i.*, row_number() OVER (PARTITION BY "threadKey" ORDER BY "occurredAt" DESC) AS rn
        FROM "JarvisInbound" i WHERE "threadKey" = ANY($1) AND "triagedAt" IS NOT NULL
-     ) t WHERE rn <= 4 ORDER BY "threadKey", "occurredAt"`,
+     ) t WHERE rn <= 3 ORDER BY "threadKey", "occurredAt"`,
     [keys],
   );
-  return rows.map((m) => `(${m.threadKey}) ${m.direction === 'out' ? 'YOU' : m.senderName || m.sender}: ${clip(m.body, 300)}`).join('\n');
+  return rows.map((m) => `(${m.threadKey}) ${m.direction === 'out' ? 'YOU' : m.senderName || m.sender}: ${clip(m.body, 240)}`).join('\n');
 }
 
 // ---- Cost control ---------------------------------------------------------------------------
@@ -230,17 +230,21 @@ async function gatePhase() {
   return batch.length;
 }
 
-// The owner's world as one stable block. Rebuilt at most every 10 minutes so its bytes stay
-// identical between calls and the prompt cache can be read instead of re-paid.
+// The owner's world as one stable block, cached for an hour (ttl 1h). Rebuilt at most once an
+// hour so its bytes stay identical between calls and the cache is read instead of re-paid.
+// Until 29 Nov 2026 it was rebuilt every 10 minutes with people ordered by "lastInboundAt",
+// which every triage updates, so almost every rebuild wrote a fresh cache entry (cache writes
+// outran reads from 19 Nov). Lists are now sorted by stable keys.
+const SNAPSHOT_MS = 60 * 60e3;
 let snapshotMemo = { at: 0, text: '', tz: '' };
 async function stableSnapshot(r) {
-  if (snapshotMemo.text && Date.now() - snapshotMemo.at < 10 * 60e3 && snapshotMemo.tz === r.tz) return snapshotMemo.text;
+  if (snapshotMemo.text && Date.now() - snapshotMemo.at < SNAPSHOT_MS && snapshotMemo.tz === r.tz) return snapshotMemo.text;
   const [{ goals, projects, ventures }, known, events, delegates] = await Promise.all([goalsAndProjects(), people(), upcoming(10), delegateProjects()]);
   const text = [
     `Goals:\n${goals.map((g) => `- ${g.title}${g.horizon ? ` (${g.horizon})` : ''}`).join('\n') || '(none)'}`,
     `Ventures: ${ventures.map((v) => v.name).join(', ') || '(none)'}`,
     `Projects (id | name | status | priority):\n${projects.map((p) => `- ${p.id} | ${p.name}${p.venture ? ` [${p.venture}]` : ''} | ${p.status} | ${p.priority}`).join('\n') || '(none)'}`,
-    `Known people:\n${known.map((p) => `- ${p.key} ${p.name || ''} ${p.relation ? `(${p.relation})` : ''} ${p.org || ''}`.trim()).join('\n') || '(none yet)'}`,
+    `Known people:\n${[...known].sort((a, b) => String(a.key).localeCompare(String(b.key))).map((p) => `- ${p.key} ${p.name || ''} ${p.relation ? `(${p.relation})` : ''} ${p.org || ''}`.trim()).join('\n') || '(none yet)'}`,
     `Calendar next 10 days:\n${fmtEvents(events, r.tz)}`,
     `Co-hosts (project id | project | co-host | handles):\n${delegates.map((d) => `- ${d.id} | ${d.name} | ${d.delegateName} | ${delegateKindsOf(d).join(', ')}`).join('\n') || '(none)'}`,
   ].join('\n\n');
@@ -279,8 +283,10 @@ async function triagePhase() {
   // Stable first (instructions, then the owner's world with the cache breakpoint); everything
   // that changes per call (time, open signals, the messages) goes in the user turn.
   const system = [
-    { type: 'text', text: `${OWNER_BRIEF}\n\n${RULES}` },
-    { type: 'text', text: snapshot, cache_control: { type: 'ephemeral' } },
+    // Two breakpoints, both 1 hour: the fixed instructions still read from cache when the
+    // snapshot is rebuilt. Calls come minutes apart, often more than 5, so 1h beats 5m.
+    { type: 'text', text: `${OWNER_BRIEF}\n\n${RULES}`, cache_control: { type: 'ephemeral', ttl: '1h' } },
+    { type: 'text', text: snapshot, cache_control: { type: 'ephemeral', ttl: '1h' } },
   ];
   const user = `Now: ${nowLocal} (${r.tz}).\n\nOpen signals (id | kind | status | title):\n${open.map((s) => `- ${s.id} | ${s.kind} | ${s.status} | ${s.title}`).join('\n') || '(none)'}\n\nOpen tasks (id | title | due):\n${tasks.map((t) => `- ${t.id} | ${t.title} | ${t.dueDate ? new Date(t.dueDate).toISOString().slice(0, 10) : ''}`).join('\n') || '(none)'}\n\n${history ? `Earlier messages in these threads, for context only:\n${history}\n\n` : ''}New messages to triage:\n\n${fresh.map((m) => fmtMessage(m, ctx)).join('\n\n')}`;
 
