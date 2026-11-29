@@ -1,6 +1,7 @@
 import { config } from './config.js';
 import { q, one, newId, schema } from './db.js';
 import { structured } from './llm.js';
+import { routed, summarizeGate, summarizeTriage, validateGate, validateTriage } from './local.js';
 import { goalsAndProjects, people, openSignals, upcoming, fmtEvents, rhythm, OWNER_BRIEF } from './context.js';
 import { clip } from './util.js';
 import { pushSignal } from './push.js';
@@ -213,7 +214,12 @@ async function gatePhase() {
       .map((m) => `[${m.id}] ${m.source}${m.isGroup ? ` group "${clip(m.chatName, 40)}"` : ''}${m.subject ? ` subject "${clip(m.subject, 80)}"` : ''} | ${m.direction === 'out' ? 'FROM THE OWNER' : `from ${clip(m.senderName || m.sender, 40)}`}: ${clip(m.body, 500)}`)
       .join('\n\n');
     try {
-      const res = await structured({ model: config.gateModel, system: GATE_RULES, user: `Messages:\n\n${user}`, schema: GATE_SCHEMA, effort: 'low', maxTokens: 2000, label: 'gate', fallback: false });
+      const gateUser = `Messages:\n\n${user}`;
+      const { result: res } = await routed({
+        label: 'gate', system: GATE_RULES, user: gateUser, schema: GATE_SCHEMA, maxTokens: 2000, timeoutMs: config.localLlm.gateTimeoutMs,
+        claude: () => structured({ model: config.gateModel, system: GATE_RULES, user: gateUser, schema: GATE_SCHEMA, effort: 'low', maxTokens: 2000, label: 'gate', fallback: false }),
+        validate: validateGate, summarize: summarizeGate,
+      });
       const valid = new Set(ask.map((m) => m.id));
       dropIds = new Set((res.drop_ids || []).filter((id) => valid.has(id)));
       gateFailures = 0;
@@ -293,7 +299,11 @@ async function triagePhase() {
   let result;
   limiter.record();
   try {
-    result = await structured({ model: config.triageModel, system, user, schema: SCHEMA, effort: 'medium', maxTokens: 8000, label: 'triage' });
+    ({ result } = await routed({
+      label: 'triage', system, user, schema: SCHEMA, maxTokens: 8000, timeoutMs: config.localLlm.timeoutMs,
+      claude: (which) => structured({ model: which === 'fallback' ? config.triageFallbackModel : config.triageModel, system, user, schema: SCHEMA, effort: 'medium', maxTokens: 8000, label: which === 'fallback' ? 'triage-fallback' : 'triage' }),
+      validate: validateTriage, summarize: summarizeTriage,
+    }));
   } catch (e) {
     console.error('[brain] triage call failed:', e.message);
     // Leave them untriaged so the next round retries, unless the batch keeps failing.
@@ -302,7 +312,7 @@ async function triagePhase() {
     return 0;
   }
 
-  await applyResolved(result.resolved, { signalIds: new Set(open.map((s) => s.id)), taskIds: new Set(tasks.map((t) => t.id)) }).catch((e) => console.error('[brain] resolve', e.message));
+  await applyResolved(result.resolved || [], { signalIds: new Set(open.map((s) => s.id)), taskIds: new Set(tasks.map((t) => t.id)) }).catch((e) => console.error('[brain] resolve', e.message));
 
   const freshIds = new Set(fresh.map((m) => m.id));
   const byId = new Map(fresh.map((m) => [m.id, m]));
