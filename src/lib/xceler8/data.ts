@@ -206,6 +206,47 @@ export async function goals() {
   return prisma.xceler8Goal.findMany({ orderBy: [{ active: "desc" }, { id: "asc" }] });
 }
 
+// The Monday of the week a day belongs to (weeks are named by it).
+export function weekOf(day: string): string {
+  return addDays(day, 1 - weekday(day));
+}
+
+// This week's commitments per mentee, with their latest status.
+export async function weekCommitments(day: string) {
+  const week = weekOf(day);
+  const [rows, mentees] = await Promise.all([
+    prisma.xceler8Commitment.findMany({ where: { week }, orderBy: { id: "asc" } }),
+    prisma.xceler8Person.findMany({ where: { role: "mentee" }, orderBy: { name: "asc" } }),
+  ]);
+  return {
+    week,
+    rows: mentees.map((p) => {
+      const mine = rows.filter((c) => c.jid === p.jid);
+      return {
+        person: p,
+        commitments: mine,
+        kept: mine.filter((c) => c.status === "kept").length,
+        partial: mine.filter((c) => c.status === "partial").length,
+      };
+    }),
+  };
+}
+
+// Customer evidence, newest first, with who reported it.
+export async function evidenceLog(limit = 60) {
+  const rows = await prisma.xceler8Evidence.findMany({ orderBy: [{ day: "desc" }, { id: "desc" }], take: limit });
+  const persons = await prisma.xceler8Person.findMany({ where: { jid: { in: [...new Set(rows.map((r) => r.jid))] } } });
+  const pBy = new Map(persons.map((p) => [p.jid, p]));
+  return rows.map((r) => ({ ...r, person: pBy.get(r.jid) ?? null }));
+}
+
+// The last Thursday brief and Friday decisions note the service sent to Abiola.
+export async function lastWeekly() {
+  const rows = await prisma.xceler8Kv.findMany({ where: { key: { in: ["weekly:brief:last", "weekly:decisions:last", "weekly:league:last"] } } });
+  const get = (k: string) => parseJson<{ day: string; at: string; text: string } | null>(rows.find((r) => r.key === k)?.value, null);
+  return { brief: get("weekly:brief:last"), decisions: get("weekly:decisions:last"), league: get("weekly:league:last") };
+}
+
 export async function outboxProblems() {
   return prisma.xceler8Outbox.findMany({ where: { lastError: { not: null } }, orderBy: { id: "desc" }, take: 5 });
 }
