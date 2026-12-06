@@ -18,6 +18,8 @@ import {
   adminSetGoalStatus,
   adminToggleTask,
   adminUpdateGoal,
+  approveMentee,
+  declineMentee,
   deleteMentee,
   moveMenteeToCohort,
   resetMenteePassword,
@@ -132,8 +134,66 @@ export default async function MenteeDetailPage({
     ].join("\n"),
   )}`;
 
+  const openCohorts = cohorts.filter((c) => c.status !== "closed");
+
   return (
     <div className="space-y-8">
+      {mentee.approval !== "approved" ? (
+        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-5">
+          <h2 className="text-sm font-semibold text-sky-900">
+            {mentee.approval === "declined" ? "Application declined" : "Application waiting for your decision"}
+          </h2>
+          <p className="mt-1 text-sm text-sky-800">
+            {mentee.approval === "declined"
+              ? "They can sign in only to see that the application was not accepted. Approve to let them in after all."
+              : "They signed up but cannot use the portal yet. Approving opens their portal and generates their goals and programme."}
+          </p>
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <form action={approveMentee} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="id" value={mentee.id} />
+              <label className="text-xs text-sky-900">
+                Cohort
+                <select
+                  name="cohort"
+                  defaultValue={openCohorts.some((c) => c.id === mentee.cohort) ? mentee.cohort : openCohorts[0]?.id}
+                  className="mt-1 block rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-900"
+                >
+                  {openCohorts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="submit"
+                className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+              >
+                Approve
+              </button>
+            </form>
+            {mentee.approval === "pending" ? (
+              <form action={declineMentee} className="flex flex-1 flex-wrap items-end gap-2">
+                <input type="hidden" name="id" value={mentee.id} />
+                <label className="min-w-[12rem] flex-1 text-xs text-sky-900">
+                  Note to them (optional)
+                  <input
+                    name="note"
+                    maxLength={600}
+                    className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-900"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+                >
+                  Decline
+                </button>
+              </form>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           {mentee.photoData ? (

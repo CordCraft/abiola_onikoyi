@@ -60,7 +60,10 @@ export async function menteeLogin(
   if (!ok) {
     return { error: "That email and password combination was not recognized." };
   }
-  if (!mentee.active) {
+  // Applicants (pending or declined) can sign in, but only to see where
+  // their application stands.
+  const applicant = mentee.approval !== "approved";
+  if (!applicant && !mentee.active) {
     return {
       error:
         "Your mentorship cohort has wrapped up, so portal access is closed. Message Abiola if you would like to join a future cohort.",
@@ -74,5 +77,5 @@ export async function menteeLogin(
   await createMenteeSession(mentee.id, mentee.name);
 
   // redirect() must be called outside any try/catch (it throws internally).
-  redirect("/mentorship/portal");
+  redirect(applicant ? "/mentorship/application" : "/mentorship/portal");
 }

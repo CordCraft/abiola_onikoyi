@@ -7,11 +7,36 @@ import { profile } from "@/content/profile";
 import { MONTH_THEMES, CADENCE, daysUntil } from "@/lib/mentorship/constants";
 import { currentIntakeCohort } from "@/lib/mentorship/cohorts";
 import { formatLongDate } from "@/lib/mentorship/calendar";
+import { outcomeStats, publicAchievements } from "@/lib/mentorship/achievements";
+import { JsonLd, MENTORSHIP_FAQ, PERSON_ID, PROGRAM_ID, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Mentorship",
+  title: "Mentorship for chemical engineering students (NSChE UNILAG)",
   description:
-    "A structured three-month mentorship programme for chemical engineering students, led by Abiola Onikoyi.",
+    "A structured three-month mentorship for Nigerian chemical engineering students of the NSChE University of Lagos chapter, led by petroleum engineer Abiola Onikoyi (Shell, Saudi Aramco). Daily personalised programme, a shipped capstone project, CV and applications.",
+  keywords: [
+    "chemical engineering mentorship",
+    "NSChE UNILAG",
+    "University of Lagos chemical engineering",
+    "Nigerian engineering students mentorship",
+    "petroleum engineering career",
+    "energy careers Nigeria",
+    "Abiola Onikoyi",
+  ],
+  alternates: { canonical: "/mentorship" },
+  openGraph: {
+    title: "From the classroom to a career in energy · Mentorship",
+    description:
+      "Three months, a personalised daily programme and a real capstone project for NSChE UNILAG chemical engineering students.",
+    url: `${SITE_URL}/mentorship`,
+    type: "website",
+    images: [{ url: "/mentorship/hero.jpg", alt: "Offshore energy platform at night" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mentorship for chemical engineering students",
+    images: ["/mentorship/hero.jpg"],
+  },
 };
 
 const MONTH_IMAGES: Record<number, string> = {
@@ -62,8 +87,40 @@ export const revalidate = 3600;
 export default async function MentorshipPage() {
   const intake = await currentIntakeCohort();
   const startsLater = daysUntil(intake.startDate) > 0;
+  const [wins, stats] = await Promise.all([publicAchievements(6), outcomeStats()]);
+  const showcase = [...wins.filter((w) => w.featured), ...wins.filter((w) => !w.featured)].slice(0, 3);
+
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "EducationalOccupationalProgram",
+        "@id": PROGRAM_ID,
+        name: "Mentorship programme for chemical engineering students",
+        description:
+          "A three-month, goal-driven mentorship for chemical engineering students of the NSChE University of Lagos chapter: a personalised daily programme, one publicly shipped capstone project, and CV, LinkedIn and applications support.",
+        url: `${SITE_URL}/mentorship`,
+        provider: { "@id": PERSON_ID },
+        timeToComplete: "P13W",
+        educationalProgramMode: "online",
+        occupationalCategory: "Chemical engineering",
+        programPrerequisites: "Chemical engineering student, NSChE University of Lagos chapter",
+        startDate: intake.startDate.toISOString().slice(0, 10),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: MENTORSHIP_FAQ.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a },
+        })),
+      },
+    ],
+  };
+
   return (
     <>
+      <JsonLd data={ld} />
       <Nav />
       <main className="flex-1">
         {/* Cinematic hero */}
@@ -268,6 +325,82 @@ export default async function MentorshipPage() {
                   </ul>
                 </div>
               </Reveal>
+            </div>
+          </div>
+        </section>
+
+        {/* Proof: verified outcomes */}
+        <section className="relative border-t hairline py-28">
+          <div className="mx-auto max-w-5xl px-6">
+            <Reveal>
+              <p className="text-sm font-semibold uppercase tracking-[0.25em] gradient-text">
+                The proof
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                What mentees have achieved
+              </h2>
+              <p className="mt-4 max-w-2xl text-zinc-400">
+                Every result is checked against evidence and shared with the mentee&apos;s
+                consent. Your own plan is calibrated against what past mentees actually
+                reached, so your targets are ambitious and proven.
+              </p>
+            </Reveal>
+            {showcase.length ? (
+              <Reveal className="mt-10 grid gap-5 md:grid-cols-3" stagger={0.12}>
+                {showcase.map((a) => (
+                  <div key={a.id} className="glass glow-card rounded-3xl p-6">
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
+                      {a.categoryLabel}
+                      {a.week ? ` · week ${a.week}` : ""}
+                    </p>
+                    <h3 className="mt-3 font-semibold text-white">{a.title}</h3>
+                    {a.metric ? <p className="mt-1 text-sm text-accent">{a.metric}</p> : null}
+                    <p className="mt-3 text-xs text-zinc-500">
+                      {a.who}
+                      {a.cohortLabel ? `, ${a.cohortLabel}` : ""}
+                    </p>
+                  </div>
+                ))}
+              </Reveal>
+            ) : null}
+            <div className="mt-8 flex flex-wrap items-center gap-4 text-sm text-zinc-400">
+              {stats && stats.verified > 0 ? (
+                <span>
+                  {stats.verified} verified achievements from {stats.enrolled} mentees enrolled so far.
+                </span>
+              ) : (
+                <span>Verified results are published here as each cohort completes its work.</span>
+              )}
+              <Link
+                href="/mentorship/outcomes"
+                className="font-semibold text-accent underline-offset-4 hover:underline"
+              >
+                See all outcomes →
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ (mirrors the FAQPage structured data above) */}
+        <section className="relative border-t hairline py-28">
+          <div className="mx-auto max-w-3xl px-6">
+            <Reveal>
+              <p className="text-sm font-semibold uppercase tracking-[0.25em] gradient-text">
+                Questions
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                Frequently asked
+              </h2>
+            </Reveal>
+            <div className="mt-10 space-y-3">
+              {MENTORSHIP_FAQ.map((f) => (
+                <details key={f.q} className="glass group rounded-2xl p-5">
+                  <summary className="cursor-pointer list-none font-semibold text-white">
+                    {f.q}
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-zinc-400">{f.a}</p>
+                </details>
+              ))}
             </div>
           </div>
         </section>

@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format";
 export const metadata: Metadata = {
   title: "Writing",
   description: "Industry news and insights on petroleum engineering and the energy transition.",
+  alternates: { canonical: "/blog", types: { "application/rss+xml": "/blog/feed.xml" } },
 };
 
 // Refresh hourly so posts move into the archive once they pass 3 months.

@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format";
 export const metadata: Metadata = {
   title: "Writing: Archive",
   description: "Older posts, more than three months old.",
+  alternates: { canonical: "/blog/archive" },
 };
 
 export const revalidate = 3600;

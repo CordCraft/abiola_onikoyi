@@ -8,6 +8,7 @@ import {
   addTask,
   submitCheckin,
   sendMessage,
+  submitAchievement,
 } from "@/app/mentorship/portal/actions";
 
 // Client form components for the mentee portal. Each wraps a Server Action
@@ -258,6 +259,112 @@ export function MessageForm({
         )}
         </button>
       </div>
+      <ErrorNote state={state} />
+    </form>
+  );
+}
+
+const ACH_CATEGORIES: [string, string][] = [
+  ["capstone", "Capstone shipped"],
+  ["internship", "Internship"],
+  ["job", "Job offer"],
+  ["certification", "Certification"],
+  ["publication", "Publication"],
+  ["award", "Award or competition"],
+  ["skill", "New skill proven"],
+  ["other", "Other milestone"],
+];
+
+const ACH_VISIBILITY: [string, string][] = [
+  ["private", "Private: only my mentor sees it"],
+  ["anonymous", "Public, anonymous ('a mentee')"],
+  ["first_name", "Public, first name and cohort"],
+  ["full_name", "Public, full name"],
+];
+
+export function AchievementForm() {
+  const [state, action, pending] = useActionState(submitAchievement, undefined);
+  const ref = useResetOnSuccess(state);
+
+  return (
+    <form ref={ref} action={action} className="space-y-3">
+      <input
+        name="title"
+        required
+        maxLength={160}
+        placeholder="What did you achieve? e.g. Published my distillation column simulator on GitHub"
+        className={inputClass}
+      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <select name="category" defaultValue="capstone" className={inputClass}>
+          {ACH_CATEGORIES.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <input
+          name="metric"
+          maxLength={160}
+          placeholder="The number or result, e.g. 120 users, offer from Chevron"
+          className={inputClass}
+        />
+      </div>
+      <input
+        name="evidenceUrl"
+        type="url"
+        placeholder="Evidence link (GitHub, certificate, article, LinkedIn post)"
+        className={inputClass}
+      />
+      <textarea
+        name="detail"
+        rows={3}
+        placeholder="The short story: where you started, what you did, what it led to"
+        className={inputClass}
+      />
+      <fieldset className="space-y-2 rounded-xl border border-white/10 p-3">
+        <legend className="px-1 text-xs font-semibold uppercase tracking-[0.15em] text-zinc-400">
+          Your consent
+        </legend>
+        <select name="visibility" defaultValue="private" className={inputClass}>
+          {ACH_VISIBILITY.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <label className="flex items-start gap-2 text-sm text-zinc-300">
+          <input type="checkbox" name="useForBenchmark" className="mt-1" />
+          <span>
+            Use this, without my name, to set realistic targets in future
+            mentees&apos; programmes.
+          </span>
+        </label>
+        <p className="text-xs text-zinc-500">
+          Nothing is published until your mentor verifies it. You can change
+          or withdraw consent here at any time.
+        </p>
+      </fieldset>
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-zinc-200 disabled:opacity-60"
+        >
+          {pending ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Spinner className="h-3.5 w-3.5" /> Saving…
+            </span>
+          ) : (
+            "Log achievement"
+          )}
+        </button>
+      </div>
+      {state?.ok ? (
+        <p className="rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+          Logged. Your mentor has been notified to verify it.
+        </p>
+      ) : null}
       <ErrorNote state={state} />
     </form>
   );

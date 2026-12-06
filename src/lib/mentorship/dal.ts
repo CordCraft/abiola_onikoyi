@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getMenteeSession } from "@/lib/mentorship/session";
+import { ensureMentorshipTables } from "@/lib/mentorship/setup";
 import type { MentorshipMentee } from "@prisma/client";
 
 // Verifies the mentee session AND that the mentee still exists and is active,
@@ -17,9 +18,14 @@ export const verifyMentee = cache(async (): Promise<MentorshipMentee> => {
   if (!session?.menteeId) {
     redirect("/mentorship/login");
   }
+  await ensureMentorshipTables();
   const mentee = await prisma.mentorshipMentee.findUnique({
     where: { id: session.menteeId },
   });
+  // Applicants the mentor has not approved see only their application status.
+  if (mentee && mentee.approval !== "approved") {
+    redirect("/mentorship/application");
+  }
   if (!mentee || !mentee.active) {
     redirect("/mentorship/logout");
   }

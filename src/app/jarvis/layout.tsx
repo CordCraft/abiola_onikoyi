@@ -7,6 +7,7 @@ import { ensureV2Tables } from "@/lib/jarvis/v2/setup";
 
 export const metadata: Metadata = {
   title: "Jarvis",
+  robots: { index: false, follow: false },
   manifest: "/jarvis/manifest.webmanifest",
   appleWebApp: {
     capable: true,

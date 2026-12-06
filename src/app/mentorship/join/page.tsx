@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import { SignupWizard } from "@/components/mentorship/SignupWizard";
 
 export const metadata: Metadata = {
-  title: "Join · Mentorship",
-  robots: { index: false },
+  title: "Join the mentorship programme",
+  description:
+    "Register for the next cohort of Abiola Onikoyi's three-month mentorship for NSChE UNILAG chemical engineering students.",
+  alternates: { canonical: "/mentorship/join" },
 };
 
 export default function JoinPage() {

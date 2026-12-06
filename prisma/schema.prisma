@@ -425,6 +425,14 @@ model MentorshipMentee {
   cohort      String    @default("2026-C1")
   active      Boolean   @default(true)
   lastLoginAt DateTime?
+
+  // Mentor approval gate for self-signups: "pending" until the mentor
+  // approves (and picks the cohort) or declines. Pending and declined rows are
+  // also active=false, so every active-only query skips them. Mentees the
+  // mentor added directly default to "approved".
+  approval     String    @default("approved") // pending | approved | declined
+  approvedAt   DateTime?
+  approvalNote String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -649,6 +657,51 @@ model MentorshipCohort {
   closedAt  DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+}
+
+// An outcome a mentee reached in or after the programme: a shipped capstone,
+// an internship, a certification, an award. Mentees submit their own (with a
+// consent level for public display); the mentor can also add alumni outcomes
+// or promote a plan task's evidence. Only status "verified" rows ever reach
+// the public /mentorship/outcomes page, and only at the mentee's chosen
+// visibility. Verified rows the mentee opted in to (names stripped) also seed
+// the AI-generated plans of new mentees as proof of what is achievable.
+// menteeId is a plain string (no FK) so alumni rows survive a mentee being
+// deleted. Helpers: src/lib/mentorship/achievements.ts.
+model MentorshipAchievement {
+  id              String    @id @default(cuid())
+  menteeId        String?
+  // Display name snapshot, used when the mentee row is gone or absent
+  personName      String?
+  cohort          String?
+  // capstone | internship | job | certification | publication | award | skill | other
+  category        String    @default("other")
+  title           String
+  detail          String?
+  // The measurable part: "Offer from TotalEnergies", "1,200 downloads"
+  metric          String?
+  evidenceUrl     String?
+  // Interest area it belongs to, e.g. "ChemE x AI", "Process safety"
+  track           String?
+  // Programme week it happened in (1..13), null if after the programme
+  week            Int?
+  achievedAt      DateTime?
+  // private | anonymous | first_name | full_name (the mentee's consent)
+  visibility      String    @default("private")
+  // Separate opt-in: may this (anonymised) calibrate new mentees' plans?
+  useForBenchmark Boolean   @default(false)
+  // submitted | verified | rejected
+  status          String    @default("submitted")
+  featured        Boolean   @default(false)
+  // mentee | mentor | evidence
+  source          String    @default("mentee")
+  sourceTaskId    String?
+  verifiedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status, visibility])
+  @@index([menteeId])
 }
 
 model MentorshipResource {

@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { prisma } from "@/lib/prisma";
 import type { MentorshipMentee } from "@prisma/client";
+import { benchmarkBlock } from "@/lib/mentorship/achievements";
 
 // Drafts three starter goals from a mentee's signup profile so their first
 // portal visit already reflects their story. The mentor refines these in the
@@ -62,6 +63,7 @@ async function generateWithClaude(
   mentee: MentorshipMentee,
 ): Promise<DraftGoal[]> {
   const client = new Anthropic();
+  const benchmarks = await benchmarkBlock(mentee);
   const response = await client.messages.create(
     {
       model: MODEL,
@@ -71,7 +73,7 @@ async function generateWithClaude(
       messages: [
         {
           role: "user",
-          content: `Draft the 3 goals for this mentee:\n\n${profileSummary(mentee)}`,
+          content: `Draft the 3 goals for this mentee:\n\n${profileSummary(mentee)}${benchmarks ? `\n\n${benchmarks}` : ""}`,
         },
       ],
     },

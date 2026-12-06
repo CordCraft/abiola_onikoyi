@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import type { MentorshipMentee } from "@prisma/client";
 import { profileSummary } from "@/lib/mentorship/goal-draft";
 import { cohortClockFor } from "@/lib/mentorship/cohorts";
+import { benchmarkBlock } from "@/lib/mentorship/achievements";
 import {
   MINDSET,
   WEEK_TAGLINES,
@@ -93,6 +94,7 @@ async function blueprintWithClaude(
   mentee: MentorshipMentee,
 ): Promise<Blueprint> {
   const client = new Anthropic();
+  const benchmarks = await benchmarkBlock(mentee);
   const response = await client.messages.create(
     {
       model: MODEL,
@@ -108,7 +110,7 @@ async function blueprintWithClaude(
       messages: [
         {
           role: "user",
-          content: `Design the programme blueprint for this mentee:\n\n${profileSummary(mentee)}`,
+          content: `Design the programme blueprint for this mentee:\n\n${profileSummary(mentee)}${benchmarks ? `\n\n${benchmarks}` : ""}`,
         },
       ],
     },
@@ -273,6 +275,7 @@ async function weekWithClaude(
   const client = new Anthropic();
   const month = week <= 4 ? 1 : week <= 9 ? 2 : 3;
   const wk = blueprint.weeks[week - 1];
+  const benchmarks = await benchmarkBlock(mentee, 4);
 
   const context = [
     `MENTEE PROFILE:\n${profileSummary(mentee)}`,
@@ -293,6 +296,9 @@ async function weekWithClaude(
       : null,
     lastCheckin
       ? `LATEST WEEKLY CHECK-IN FROM THE MENTEE:\nWins: ${lastCheckin.wins}\nBlockers: ${lastCheckin.blockers ?? "none given"}\nWants to focus on: ${lastCheckin.nextFocus ?? "not given"}`
+      : null,
+    benchmarks
+      ? `${benchmarks}\nWhere a proof point above landed in or near this week, shape this week's tasks so the mentee keeps a similar pace.`
       : null,
   ]
     .filter(Boolean)

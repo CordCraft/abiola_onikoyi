@@ -25,6 +25,7 @@ export default async function CohortsPage() {
   const cohorts = await listCohorts();
   const stats = await prisma.mentorshipMentee.groupBy({
     by: ["cohort", "active"],
+    where: { approval: "approved" },
     _count: { _all: true },
   });
   const pending = await prisma.mentorshipCheckin.findMany({

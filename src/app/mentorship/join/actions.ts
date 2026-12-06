@@ -9,6 +9,7 @@ import { createMenteeSession } from "@/lib/mentorship/session";
 import { currentIntakeCohort } from "@/lib/mentorship/cohorts";
 import { ensureMentorshipTables } from "@/lib/mentorship/setup";
 import { generateAccessCode } from "@/lib/mentorship/codes";
+import { notifyNewSignup } from "@/lib/mentorship/notify";
 import { draftInitialGoals } from "@/lib/mentorship/goal-draft";
 import { ensureBlueprint, ensureWeekGenerated } from "@/lib/mentorship/program-gen";
 import {
@@ -37,8 +38,10 @@ function rateLimited(key: string): boolean {
 // One-shot signup for new mentees. If the mentor pre-registered the email
 // (a mentee row without a password), the signup claims that row; otherwise a
 // new mentee is created. Accounts that already have a password must sign in
-// instead. After saving, three draft goals are generated from the story so
-// the portal opens personal, not empty.
+// instead. A brand-new signup is an application: it waits as "pending" (and
+// inactive) until the mentor approves it and picks the cohort, and only then
+// are goals and the programme generated (see approveMentee). A row the mentor
+// pre-registered is already approved, so claiming it goes straight in.
 export async function signUp(
   _prev: SignupState,
   formData: FormData,
@@ -107,8 +110,11 @@ export async function signUp(
           accessCode: generateAccessCode(),
           cohort: (await currentIntakeCohort()).id,
           ...data,
+          approval: "pending",
+          active: false,
         },
       });
+  const approved = mentee.approval === "approved" && mentee.active;
 
   // Personalized starter goals, then the 91-day programme blueprint and the
   // first week of daily tasks, all drafted from their story (never throws).
@@ -117,6 +123,9 @@ export async function signUp(
   // portal moments later, and the programme page can regenerate any missing
   // piece itself if this background window gets cut short.
   after(async () => {
+    // Tell the mentor first: it is quick and must not wait on the model.
+    await notifyNewSignup(mentee, Boolean(existing), !approved).catch(() => {});
+    if (!approved) return;
     await draftInitialGoals(mentee.id);
     await ensureBlueprint(mentee.id);
     await ensureWeekGenerated(mentee.id, 1).catch(() => {});
@@ -126,5 +135,5 @@ export async function signUp(
   revalidatePath("/dashboard/mentorship");
 
   // redirect() must be called outside any try/catch (it throws internally).
-  redirect("/mentorship/portal");
+  redirect(approved ? "/mentorship/portal" : "/mentorship/application");
 }

@@ -65,8 +65,9 @@ export default async function PostPage({
     datePublished: post.publishedAt?.toISOString(),
     dateModified: post.updatedAt.toISOString(),
     keywords: post.keywords || undefined,
-    author: { "@type": "Person", name: profile.name, url: BASE },
-    publisher: { "@type": "Person", name: profile.name, url: BASE },
+    author: { "@type": "Person", "@id": `${BASE}/#person`, name: profile.name, url: BASE },
+    publisher: { "@type": "Person", "@id": `${BASE}/#person`, name: profile.name, url: BASE },
+    isPartOf: { "@id": `${BASE}/#website` },
     mainEntityOfPage: `${BASE}/blog/${post.slug}`,
   };
 

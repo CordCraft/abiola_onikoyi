@@ -8,6 +8,7 @@ const links = [
   { label: "Daily Programme", href: "/mentorship/portal/program" },
   { label: "Goals & Tasks", href: "/mentorship/portal/goals" },
   { label: "Check-ins", href: "/mentorship/portal/checkins" },
+  { label: "Achievements", href: "/mentorship/portal/achievements" },
   { label: "AI Toolkit", href: "/mentorship/portal/toolkit" },
   { label: "Messages", href: "/mentorship/portal/messages" },
   { label: "Sessions", href: "/mentorship/portal/sessions" },

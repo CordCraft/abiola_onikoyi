@@ -12,6 +12,9 @@ import {
 import { cohortClockFor } from "@/lib/mentorship/cohorts";
 import { ensureWeekGenerated } from "@/lib/mentorship/program-gen";
 import { after } from "next/server";
+import { cleanUrl, isCategory, isVisibility } from "@/lib/mentorship/achievements";
+import { ensureMentorshipTables } from "@/lib/mentorship/setup";
+import { notifyAchievementSubmitted } from "@/lib/mentorship/notify";
 
 export type PortalFormResult = { error?: string; ok?: boolean } | undefined;
 
@@ -327,4 +330,72 @@ export async function sendMessage(
 
   revalidatePath("/mentorship/portal/messages");
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Achievements: the mentee logs a win with evidence and chooses how (and
+// whether) it may be shown publicly and used to calibrate future mentees'
+// plans. Everything lands as "submitted"; only the mentor can verify.
+// ---------------------------------------------------------------------------
+
+export async function submitAchievement(
+  _prev: PortalFormResult,
+  formData: FormData,
+): Promise<PortalFormResult> {
+  const mentee = await verifyMentee();
+
+  const title = String(formData.get("title") ?? "").trim().slice(0, 160);
+  const category = String(formData.get("category") ?? "other");
+  const visibility = String(formData.get("visibility") ?? "private");
+  const rawUrl = String(formData.get("evidenceUrl") ?? "");
+  const evidenceUrl = cleanUrl(rawUrl);
+  if (!title) return { error: "Say what you achieved in one line." };
+  if (rawUrl.trim() && !evidenceUrl) return { error: "The evidence link must start with http:// or https://." };
+
+  const clock = await cohortClockFor(mentee.cohort);
+  const week = clock.week >= 1 && clock.week <= PROGRAM_WEEKS ? clock.week : null;
+
+  await ensureMentorshipTables();
+  const row = await prisma.mentorshipAchievement.create({
+    data: {
+      menteeId: mentee.id,
+      personName: mentee.name,
+      cohort: mentee.cohort,
+      category: isCategory(category) ? category : "other",
+      title,
+      detail: String(formData.get("detail") ?? "").trim().slice(0, 1500) || null,
+      metric: String(formData.get("metric") ?? "").trim().slice(0, 160) || null,
+      evidenceUrl,
+      track: mentee.track ?? mentee.interests?.split(",")[0]?.trim() ?? null,
+      week,
+      achievedAt: new Date(),
+      visibility: isVisibility(visibility) ? visibility : "private",
+      useForBenchmark: formData.get("useForBenchmark") === "on",
+      source: "mentee",
+    },
+  });
+
+  after(async () => {
+    await notifyAchievementSubmitted(mentee.name, row.title).catch(() => {});
+  });
+
+  revalidatePath("/mentorship/portal/achievements");
+  revalidatePath("/dashboard/mentorship/achievements");
+  return { ok: true };
+}
+
+// The mentee can change consent on their own achievements at any time,
+// including ones the mentor recorded for them. Withdrawal is immediate.
+export async function setMyAchievementConsent(formData: FormData): Promise<void> {
+  const mentee = await verifyMentee();
+  const id = String(formData.get("id") ?? "");
+  const visibility = String(formData.get("visibility") ?? "");
+  if (!id || !isVisibility(visibility)) return;
+  await prisma.mentorshipAchievement.updateMany({
+    where: { id, menteeId: mentee.id },
+    data: { visibility, useForBenchmark: formData.get("useForBenchmark") === "on" },
+  });
+  revalidatePath("/mentorship/portal/achievements");
+  revalidatePath("/mentorship/outcomes");
+  revalidatePath("/mentorship");
 }

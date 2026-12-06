@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifySession } from "@/lib/dal";
 import { ensureMentorshipTables } from "@/lib/mentorship/setup";
@@ -13,6 +14,8 @@ import {
   dateOfPlanDay,
 } from "@/lib/mentorship/constants";
 import { currentIntakeCohort, getCohort } from "@/lib/mentorship/cohorts";
+import { draftInitialGoals } from "@/lib/mentorship/goal-draft";
+import { ensureBlueprint, ensureWeekGenerated } from "@/lib/mentorship/program-gen";
 
 export type AdminFormResult = { error?: string; ok?: boolean } | undefined;
 
@@ -628,10 +631,12 @@ export async function moveMenteeToCohort(formData: FormData): Promise<void> {
 
   const cohort = await prisma.mentorshipCohort.findUnique({ where: { id: cohortId } });
   if (!cohort) return;
+  const before = await prisma.mentorshipMentee.findUnique({ where: { id }, select: { approval: true } });
 
   await prisma.mentorshipMentee.update({
     where: { id },
-    data: { cohort: cohort.id, active: cohort.status === "closed" ? false : true },
+    // An applicant stays inactive until approved, whatever the cohort.
+    data: { cohort: cohort.id, ...(before?.approval === "approved" ? { active: cohort.status !== "closed" } : {}) },
   });
   if (fresh) {
     await prisma.mentorshipPlanDay.deleteMany({ where: { menteeId: id } });
@@ -662,7 +667,7 @@ export async function setCohortClosed(formData: FormData): Promise<void> {
       : { status: "active", closedAt: null },
   });
   await prisma.mentorshipMentee.updateMany({
-    where: { cohort: id },
+    where: { cohort: id, approval: "approved" },
     data: { active: !close },
   });
 
@@ -683,4 +688,60 @@ export async function adminUpdateGoal(formData: FormData): Promise<void> {
     data: { title, detail, targetMonth },
   });
   revalidateMentee(goal.menteeId);
+}
+
+// ---------------------------------------------------------------------------
+// Application review: self-signups wait as "pending" until approved here.
+// ---------------------------------------------------------------------------
+
+// Approves an applicant into the chosen open cohort, opens their portal, and
+// only now drafts their goals, blueprint and first week (after the response,
+// so the click stays fast).
+export async function approveMentee(formData: FormData): Promise<void> {
+  await verifySession();
+  await ensureMentorshipTables();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const mentee = await prisma.mentorshipMentee.findUnique({ where: { id } });
+  if (!mentee) return;
+  const wanted = String(formData.get("cohort") ?? "");
+  const chosen = wanted
+    ? await prisma.mentorshipCohort.findUnique({ where: { id: wanted } })
+    : null;
+  const cohort = chosen && chosen.status !== "closed" ? chosen : await currentIntakeCohort();
+
+  await prisma.mentorshipMentee.update({
+    where: { id },
+    data: {
+      approval: "approved",
+      approvedAt: new Date(),
+      approvalNote: null,
+      active: true,
+      cohort: cohort.id,
+    },
+  });
+
+  after(async () => {
+    await draftInitialGoals(id).catch(() => {});
+    await ensureBlueprint(id).catch(() => {});
+    await ensureWeekGenerated(id, 1).catch(() => {});
+  });
+
+  revalidateMentee(id);
+  revalidateCohorts();
+}
+
+// Declines an applicant: no portal access, nothing generated. The optional
+// note is shown to them on their application page. Reversible by approving.
+export async function declineMentee(formData: FormData): Promise<void> {
+  await verifySession();
+  await ensureMentorshipTables();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const note = String(formData.get("note") ?? "").trim().slice(0, 600) || null;
+  await prisma.mentorshipMentee.update({
+    where: { id },
+    data: { approval: "declined", approvedAt: null, approvalNote: note, active: false },
+  });
+  revalidateMentee(id);
 }

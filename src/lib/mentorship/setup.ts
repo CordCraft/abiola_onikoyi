@@ -199,6 +199,33 @@ const DDL: string[] = [
     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "MentorshipCohort_pkey" PRIMARY KEY ("id")
   )`,
+  `CREATE TABLE IF NOT EXISTS "MentorshipAchievement" (
+    "id" TEXT NOT NULL,
+    "menteeId" TEXT,
+    "personName" TEXT,
+    "cohort" TEXT,
+    "category" TEXT NOT NULL DEFAULT 'other',
+    "title" TEXT NOT NULL,
+    "detail" TEXT,
+    "metric" TEXT,
+    "evidenceUrl" TEXT,
+    "track" TEXT,
+    "week" INTEGER,
+    "achievedAt" TIMESTAMP(3),
+    "visibility" TEXT NOT NULL DEFAULT 'private',
+    "useForBenchmark" BOOLEAN NOT NULL DEFAULT false,
+    "status" TEXT NOT NULL DEFAULT 'submitted',
+    "featured" BOOLEAN NOT NULL DEFAULT false,
+    "source" TEXT NOT NULL DEFAULT 'mentee',
+    "sourceTaskId" TEXT,
+    "verifiedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "MentorshipAchievement_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "MentorshipAchievement_status_visibility_idx" ON "MentorshipAchievement"("status", "visibility")`,
+  `CREATE INDEX IF NOT EXISTS "MentorshipAchievement_menteeId_idx" ON "MentorshipAchievement"("menteeId")`,
+
   // Cohort 1 existed before the table did: seed it with its real dates.
   `INSERT INTO "MentorshipCohort" ("id", "label", "kickoffAt", "startDate", "status", "updatedAt")
     VALUES ('2026-C1', 'Cohort 1 · 2026', '2026-07-25T09:00:00.000Z', '2026-08-01T00:00:00.000Z', 'active', CURRENT_TIMESTAMP)
@@ -208,7 +235,12 @@ const DDL: string[] = [
 // Postgres-only hardening and later columns on other tables, each tried on
 // its own (SQLite dev gets these from prisma db push and ignores failures).
 const EXTRA_DDL: string[] = [
+  // Approval gate (Dec 2026). Existing mentees default to approved.
+  `ALTER TABLE "MentorshipMentee" ADD COLUMN IF NOT EXISTS "approval" TEXT NOT NULL DEFAULT 'approved'`,
+  `ALTER TABLE "MentorshipMentee" ADD COLUMN IF NOT EXISTS "approvedAt" TIMESTAMP(3)`,
+  `ALTER TABLE "MentorshipMentee" ADD COLUMN IF NOT EXISTS "approvalNote" TEXT`,
   `ALTER TABLE "MentorshipCohort" ENABLE ROW LEVEL SECURITY`,
+  `ALTER TABLE "MentorshipAchievement" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "MentorshipSession" ADD COLUMN IF NOT EXISTS "cohort" TEXT`,
   `ALTER TABLE "MentorshipAnnouncement" ADD COLUMN IF NOT EXISTS "cohort" TEXT`,
   // Everything posted to "every cohort" before cohorts existed was really for

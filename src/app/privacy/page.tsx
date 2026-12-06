@@ -4,6 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Privacy",
   description: "How abiolaonikoyi.com and the private Jarvis assistant handle data.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

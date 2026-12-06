@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SiteBackground } from "@/components/three/SiteBackground";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
@@ -11,6 +12,10 @@ import {
   Education,
   Contact,
 } from "@/components/site/Sections";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/", types: { "text/plain": "/llms.txt" } },
+};
 
 export default function Home() {
   return (

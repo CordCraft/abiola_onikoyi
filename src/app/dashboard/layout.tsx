@@ -2,6 +2,9 @@ import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { profile } from "@/content/profile";
 import { logout } from "./actions";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function DashboardLayout({
   children,

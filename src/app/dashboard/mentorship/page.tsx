@@ -11,6 +11,7 @@ import {
 } from "@/lib/mentorship/cohorts";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { formatLongDate } from "@/lib/mentorship/calendar";
+import { approveMentee, declineMentee } from "./actions";
 
 export const metadata = { title: "Mentorship admin" };
 
@@ -67,12 +68,15 @@ export default async function MentorshipAdminPage({
   const closedIds = cohorts.filter((c) => c.status === "closed").map((c) => c.id);
   const now = new Date();
 
+  // Applicants (pending or declined) live in their own review list, never in
+  // the cohort roster or its counts.
   const menteeWhere = {
+    approval: "approved",
     ...(selected ? { cohort: selected.id } : {}),
     ...(showInactive ? {} : { active: true }),
   };
 
-  const [mentees, pendingCheckins, unreadCounts, nextSession, reviewTasks, reviewDays, cohortCounts] =
+  const [mentees, pendingCheckins, unreadCounts, nextSession, reviewTasks, reviewDays, cohortCounts, applicants] =
     await Promise.all([
       prisma.mentorshipMentee.findMany({
         where: menteeWhere,
@@ -156,9 +160,33 @@ export default async function MentorshipAdminPage({
       }),
       prisma.mentorshipMentee.groupBy({
         by: ["cohort"],
+        where: { approval: "approved" },
         _count: { _all: true },
       }),
+      prisma.mentorshipMentee.findMany({
+        where: { approval: { in: ["pending", "declined"] } },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          photoData: true,
+          cohort: true,
+          approval: true,
+          level: true,
+          interests: true,
+          dreamRoles: true,
+          expectations: true,
+          linkedin: true,
+          createdAt: true,
+        },
+      }),
     ]);
+  const pendingApps = applicants.filter((a) => a.approval === "pending");
+  const declinedApps = applicants.filter((a) => a.approval === "declined");
+  const openCohorts = cohorts.filter((c) => c.status !== "closed");
 
   const sizeByCohort = new Map(cohortCounts.map((c) => [c.cohort, c._count._all]));
   const unreadByMentee = new Map(unreadCounts.map((u) => [u.menteeId, u._count._all]));
@@ -226,6 +254,12 @@ export default async function MentorshipAdminPage({
             Cohorts
           </Link>
           <Link
+            href="/dashboard/mentorship/achievements"
+            className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100"
+          >
+            Achievements
+          </Link>
+          <Link
             href="/dashboard/mentorship/programme"
             className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100"
           >
@@ -272,6 +306,158 @@ export default async function MentorshipAdminPage({
           All
         </Link>
       </nav>
+
+      {pendingApps.length > 0 || declinedApps.length > 0 ? (
+        <section id="applications" className="rounded-2xl border border-sky-200 bg-sky-50/60 p-5">
+          <h2 className="text-sm font-semibold text-sky-900">
+            Applications to review ({pendingApps.length})
+          </h2>
+          <p className="mt-1 text-xs text-sky-800">
+            New sign-ups wait here. Nobody joins a cohort, sees the portal, or gets a generated
+            programme until you approve them.
+          </p>
+          {pendingApps.length === 0 ? (
+            <p className="mt-3 text-sm text-sky-800">No applications waiting.</p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {pendingApps.map((a) => (
+                <li key={a.id} className="rounded-xl border border-sky-100 bg-white p-4">
+                  <div className="flex flex-wrap items-start gap-4">
+                    {a.photoData ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={a.photoData} alt="" className="h-12 w-12 rounded-full object-cover" />
+                    ) : (
+                      <span className="grid h-12 w-12 place-items-center rounded-full bg-zinc-100 text-sm font-semibold text-zinc-600">
+                        {initials(a.name)}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1 text-sm">
+                      <Link
+                        href={`/dashboard/mentorship/${a.id}`}
+                        className="font-semibold text-zinc-900 underline-offset-2 hover:underline"
+                      >
+                        {a.name}
+                      </Link>
+                      <p className="text-zinc-500">
+                        {a.email}
+                        {a.phone ? ` · ${a.phone}` : ""} · applied {ago(a.createdAt).toLowerCase()}
+                      </p>
+                      <dl className="mt-2 space-y-1 text-zinc-700">
+                        {a.level ? (
+                          <div>
+                            <dt className="inline font-medium">Level: </dt>
+                            <dd className="inline">{a.level}</dd>
+                          </div>
+                        ) : null}
+                        {a.interests ? (
+                          <div>
+                            <dt className="inline font-medium">Interests: </dt>
+                            <dd className="inline">{a.interests}</dd>
+                          </div>
+                        ) : null}
+                        {a.dreamRoles ? (
+                          <div>
+                            <dt className="inline font-medium">Aiming for: </dt>
+                            <dd className="inline">{a.dreamRoles}</dd>
+                          </div>
+                        ) : null}
+                        {a.expectations ? (
+                          <div>
+                            <dt className="inline font-medium">Wants from the programme: </dt>
+                            <dd className="inline">{a.expectations.slice(0, 400)}</dd>
+                          </div>
+                        ) : null}
+                      </dl>
+                      <Link
+                        href={`/dashboard/mentorship/${a.id}`}
+                        className="mt-2 inline-block text-xs font-medium text-sky-700 hover:underline"
+                      >
+                        Read the full application
+                      </Link>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-zinc-100 pt-4">
+                    <form action={approveMentee} className="flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="id" value={a.id} />
+                      <label className="text-xs text-zinc-600">
+                        Cohort
+                        <select
+                          name="cohort"
+                          defaultValue={openCohorts.some((c) => c.id === a.cohort) ? a.cohort : intake.id}
+                          className="mt-1 block rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-900"
+                        >
+                          {openCohorts.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.label} ({derivedStatus(c, now)})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="submit"
+                        className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+                      >
+                        Approve
+                      </button>
+                    </form>
+                    <form action={declineMentee} className="flex flex-1 flex-wrap items-end gap-2">
+                      <input type="hidden" name="id" value={a.id} />
+                      <label className="min-w-[12rem] flex-1 text-xs text-zinc-600">
+                        Note to them (optional)
+                        <input
+                          name="note"
+                          maxLength={600}
+                          placeholder="e.g. Please apply again for the next intake"
+                          className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-900"
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100"
+                      >
+                        Decline
+                      </button>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {declinedApps.length > 0 ? (
+            <details className="mt-4 text-sm">
+              <summary className="cursor-pointer text-sky-900">
+                Declined ({declinedApps.length})
+              </summary>
+              <ul className="mt-2 space-y-2">
+                {declinedApps.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2">
+                    <Link href={`/dashboard/mentorship/${a.id}`} className="text-zinc-800 hover:underline">
+                      {a.name} <span className="text-zinc-500">· {a.email}</span>
+                    </Link>
+                    <form action={approveMentee} className="flex items-center gap-2">
+                      <input type="hidden" name="id" value={a.id} />
+                      <select
+                        name="cohort"
+                        defaultValue={intake.id}
+                        className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-900"
+                      >
+                        {openCohorts.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button type="submit" className="text-xs font-medium text-emerald-700 hover:underline">
+                        Approve instead
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
