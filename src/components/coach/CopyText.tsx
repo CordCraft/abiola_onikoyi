@@ -19,7 +19,7 @@ export function CopyText({ text }: { text: string }) {
       className="group inline-flex items-center gap-2 text-left text-sm"
       aria-label={`Copy ${text}`}
     >
-      <span className="font-mono text-[13px] text-[var(--ed-ink)]">{text}</span>
+      <span className="break-all font-mono text-[13px] text-[var(--ed-ink)]">{text}</span>
       <span className="font-mono text-[11px] uppercase tracking-wider ed-mute group-hover:text-[var(--ed-ink)]">
         {copied ? "copied" : "copy"}
       </span>

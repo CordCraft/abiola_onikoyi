@@ -75,9 +75,9 @@ export const COACHING = {
       id: "paystack",
       name: "Paystack",
       bestFor: "Clients in Nigeria: card, bank transfer or USSD",
-      currencies: "NGN",
-      href: "",
-      note: "Pay in naira at the day's rate.",
+      currencies: "NGN 140,000",
+      href: "https://paystack.shop/pay/ai-coaching-abiola",
+      note: "Pay NGN 140,000 by card, bank transfer or USSD.",
     },
     {
       id: "wise",
@@ -99,10 +99,11 @@ export const COACHING = {
     {
       id: "crypto",
       name: "Crypto",
-      bestFor: "Stablecoins, anywhere",
-      currencies: "USDT, USDC",
+      bestFor: "USDT on the Ethereum network (ERC20) only",
+      currencies: "USDT · ERC20",
       href: "",
-      note: "Wallet address and network are confirmed on the invoice for each payment.",
+      payTo: "0xa30e1e39fd3dbf8e60dde13c0bbddfa212f1b86d",
+      note: "Send 100 USDT on Ethereum (ERC20). Other coins or networks will be lost. Your wallet adds a network fee.",
     },
   ] as PayRail[],
 };
@@ -143,7 +144,7 @@ export const COACHING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How much does it cost?",
-    a: "USD 100 for a one-hour session. You can pay by PayPal, card (Stripe), Paystack in naira, Wise bank transfer, Interac e-Transfer in Canada, or crypto (USDT or USDC).",
+    a: "USD 100 for a one-hour session. You can pay by PayPal, card (Stripe), Paystack in naira, Wise bank transfer, Interac e-Transfer in Canada, or crypto (USDT on Ethereum, ERC20).",
   },
   {
     q: "When are you available?",

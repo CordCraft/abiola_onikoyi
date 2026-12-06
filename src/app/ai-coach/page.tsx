@@ -167,7 +167,7 @@ export default function AiCoachPage() {
           priceCurrency: COACHING.price.currency,
           availability: "https://schema.org/InStock",
           url: `${PAGE}#book`,
-          acceptedPaymentMethod: ["PayPal", "Credit card (Stripe)", "Paystack", "Wise bank transfer", "Interac e-Transfer", "Cryptocurrency (USDT, USDC)"],
+          acceptedPaymentMethod: ["PayPal", "Credit card (Stripe)", "Paystack", "Wise bank transfer", "Interac e-Transfer", "Cryptocurrency (USDT, ERC20)"],
           eligibleDuration: { "@type": "QuantitativeValue", value: 1, unitCode: "HUR" },
         },
         knowsAbout: ["Claude", "ChatGPT", "Claude Code", "AI agents", "prompt engineering", "no-code app building", "AI automation", "WhatsApp automation", "small business AI"],
