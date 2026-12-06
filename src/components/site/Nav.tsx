@@ -4,13 +4,14 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { profile } from "@/content/profile";
 
-const links = [
+const links: { label: string; href: string; hot?: boolean }[] = [
   { label: "About", href: "/#about" },
   { label: "Experience", href: "/#experience" },
   { label: "Skills", href: "/#skills" },
   { label: "Patents", href: "/#patents" },
   { label: "Writing", href: "/blog" },
   { label: "Mentorship", href: "/mentorship" },
+  { label: "AI Coach", href: "/ai-coach", hot: true },
   { label: "Contact", href: "/#contact" },
 ];
 
@@ -54,8 +55,13 @@ export function Nav() {
             <a
               key={l.href}
               href={l.href}
-              className="text-sm font-medium text-zinc-400 transition-colors hover:text-white"
+              className={
+                l.hot
+                  ? "rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-sm font-semibold text-white transition-colors hover:bg-accent/20"
+                  : "text-sm font-medium text-zinc-400 transition-colors hover:text-white"
+              }
             >
+              {l.hot && <span className="gradient-text">✦ </span>}
               {l.label}
             </a>
           ))}
@@ -92,8 +98,9 @@ export function Nav() {
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="rounded-md px-2 py-2 text-sm font-medium text-zinc-300 hover:bg-white/5"
+                className={`rounded-md px-2 py-2 text-sm font-medium hover:bg-white/5 ${l.hot ? "text-white" : "text-zinc-300"}`}
               >
+                {l.hot && <span className="gradient-text">✦ </span>}
                 {l.label}
               </a>
             ))}

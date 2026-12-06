@@ -171,3 +171,101 @@ section[id] {
     stroke-dashoffset: var(--ring-offset);
   }
 }
+
+/* ---------------------------------------------------------------------- */
+/* AI coach page (/ai-coach)                                               */
+/* ---------------------------------------------------------------------- */
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.caret {
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+/* Per-card hue: each build card sets --hue inline */
+.build-hue {
+  color: hsl(var(--hue) 85% 72%);
+}
+.build-hue-bg {
+  background: hsl(var(--hue) 85% 62%);
+}
+.build-card-glow {
+  position: absolute;
+  inset: -40% -40% auto auto;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, hsl(var(--hue) 90% 60% / 0.22), transparent 65%);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.build-card:hover .build-card-glow {
+  transform: scale(1.35) translate(-8%, 8%);
+  opacity: 1;
+}
+
+/* Aurora behind the coach hero */
+@keyframes aurora {
+  0% {
+    transform: translate3d(-10%, -6%, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(8%, 4%, 0) rotate(160deg) scale(1.15);
+  }
+  100% {
+    transform: translate3d(-10%, -6%, 0) rotate(360deg) scale(1);
+  }
+}
+.aurora {
+  position: absolute;
+  inset: -30%;
+  background:
+    radial-gradient(35% 35% at 30% 35%, color-mix(in oklab, var(--accent) 45%, transparent), transparent 70%),
+    radial-gradient(30% 30% at 70% 40%, color-mix(in oklab, var(--accent-2) 50%, transparent), transparent 70%),
+    radial-gradient(25% 25% at 55% 75%, rgb(251 191 36 / 0.28), transparent 70%);
+  filter: blur(40px);
+  animation: aurora 38s linear infinite;
+  pointer-events: none;
+}
+
+/* Grid floor under the hero */
+.grid-floor {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 30%, transparent 75%);
+}
+
+/* Money gradient for the million meter */
+.money-text {
+  background: linear-gradient(120deg, #fde68a 0%, #fbbf24 45%, #34d399 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Marquee of use cases */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: marquee 48s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret,
+  .aurora,
+  .marquee-track {
+    animation: none;
+  }
+}

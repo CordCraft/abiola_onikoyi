@@ -27,6 +27,9 @@ export const metadata: Metadata = {
   creator: profile.name,
   keywords: [
     "Abiola Onikoyi",
+    "AI coach",
+    "AI coaching",
+    "learn Claude",
     "petroleum engineer",
     "Saudi Aramco",
     "reservoir engineering",
