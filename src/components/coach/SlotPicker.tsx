@@ -11,7 +11,7 @@ import { COACHING, bookingHref } from "@/content/coaching";
 const RIYADH_OFFSET = 3;
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-type Slot = { utc: Date; riyadhLabel: string };
+type Slot = { utc: Date; riyadhLabel: string; riyadhDate: string };
 
 function nextSlots(from: Date, count: number): Slot[] {
   const out: Slot[] = [];
@@ -23,7 +23,7 @@ function nextSlots(from: Date, count: number): Slot[] {
     for (const h of COACHING.availability.startHours) {
       const utc = new Date(day.getTime() + (h - RIYADH_OFFSET) * 3600_000);
       if (utc.getTime() - from.getTime() < 12 * 3600_000) continue; // 12h notice
-      out.push({ utc, riyadhLabel: `${DAY_NAMES[day.getUTCDay()]} ${h}:00` });
+      out.push({ utc, riyadhLabel: `${DAY_NAMES[day.getUTCDay()]} ${h}:00`, riyadhDate: day.toISOString().slice(0, 10) });
       if (out.length >= count) break;
     }
   }
@@ -148,7 +148,7 @@ export function SlotPicker() {
           )}
         </p>
         <a
-          href={bookingHref(chosen ? chosenText : null)}
+          href={bookingHref(chosen ? chosenText : null, chosen?.riyadhDate)}
           target={COACHING.booking.primary ? "_blank" : undefined}
           rel="noopener noreferrer"
           className="ed-btn shrink-0 justify-center"

@@ -39,7 +39,7 @@ export const COACHING = {
 
   booking: {
     /** The main "Book" button. Calendly or a Google Calendar booking page. */
-    primary: "",
+    primary: "https://calendly.com/abiolaonikoyi/ai-coaching-session-1-hour",
     options: [
       {
         label: "Google Calendar",
@@ -48,7 +48,7 @@ export const COACHING = {
       },
       {
         label: "Calendly",
-        href: "",
+        href: "https://calendly.com/abiolaonikoyi/ai-coaching-session-1-hour",
         note: "Prefer Calendly? Same hours, same price.",
       },
     ] as BookingOption[],
@@ -125,8 +125,12 @@ export function bookingMailto(slotText: string | null) {
   return `mailto:${COACH_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-export function bookingHref(slotText: string | null) {
-  return COACHING.booking.primary || bookingMailto(slotText);
+/** riyadhDate (YYYY-MM-DD) opens the Calendly page on that day. */
+export function bookingHref(slotText: string | null, riyadhDate?: string) {
+  const primary = COACHING.booking.primary;
+  if (!primary) return bookingMailto(slotText);
+  if (!riyadhDate) return primary;
+  return `${primary}?month=${riyadhDate.slice(0, 7)}&date=${riyadhDate}`;
 }
 
 export const COACHING_FAQ: { q: string; a: string }[] = [

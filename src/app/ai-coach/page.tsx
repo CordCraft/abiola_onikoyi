@@ -411,7 +411,7 @@ export default function AiCoachPage() {
               <SlotPicker />
               <p className="mt-8 text-sm ed-mute">
                 Rather pick another way?{" "}
-                {COACHING.booking.options.filter((o) => o.href).map((o) => (
+                {COACHING.booking.options.filter((o) => o.href && o.href !== COACHING.booking.primary).map((o) => (
                   <a key={o.label} href={o.href} target="_blank" rel="noopener noreferrer" className="mr-4 text-[var(--ed-ink)]">
                     <span className="ed-link">{o.label} ↗</span>
                   </a>
