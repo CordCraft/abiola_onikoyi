@@ -14,8 +14,8 @@ export default async function DashboardLayout({
   const { user } = await verifySession();
 
   return (
-    <div className="min-h-screen bg-zinc-100">
-      <header className="border-b border-zinc-200 bg-white">
+    <div className="min-h-screen bg-zinc-100 print:min-h-0 print:bg-white">
+      <header className="border-b border-zinc-200 bg-white print:hidden">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-6">
           <div className="flex items-center gap-6">
             <Link href="/dashboard" className="flex items-center gap-2">
@@ -38,6 +38,9 @@ export default async function DashboardLayout({
               </Link>
               <Link href="/dashboard/mentorship" className="hover:text-zinc-900">
                 Mentorship
+              </Link>
+              <Link href="/dashboard/invoices" className="hover:text-zinc-900">
+                Invoices
               </Link>
               <Link href="/jarvis" className="hover:text-zinc-900">
                 Jarvis
@@ -66,7 +69,7 @@ export default async function DashboardLayout({
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-6 py-10">{children}</main>
+      <main className="mx-auto max-w-4xl px-6 py-10 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }
