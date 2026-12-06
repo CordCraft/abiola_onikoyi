@@ -9,7 +9,10 @@ import {
   addDays,
   board,
   dayLabel,
+  evidenceLog,
   goals as listGoals,
+  lastWeekly,
+  weekCommitments,
   isCheckinDay,
   lagosDay,
   lagosTime,
@@ -38,6 +41,13 @@ const PLAN_CHIP: Record<string, string> = {
   not_done: "bg-red-100 text-red-700",
   unknown: "bg-zinc-100 text-zinc-500",
 };
+const COMMIT_CHIP: Record<string, { cls: string; text: string }> = {
+  kept: { cls: "bg-emerald-100 text-emerald-800", text: "kept" },
+  partial: { cls: "bg-amber-100 text-amber-800", text: "partly" },
+  not_kept: { cls: "bg-red-100 text-red-700", text: "not kept" },
+  open: { cls: "bg-zinc-100 text-zinc-500", text: "not reported" },
+};
+const SIGNAL_LABEL: Record<string, string> = { conversation: "Talked", trial: "Trial", order: "Order", payment: "Paid", loi: "LOI" };
 const card = "rounded-2xl border border-zinc-200 bg-white p-5";
 const label = (s: string) => s.replace(/_/g, " ");
 const firstName = (n: string | null | undefined) => (n || "Mentee").split(/\s+/)[0];
@@ -53,7 +63,7 @@ export default async function Xceler8Page({
   const today = lagosDay();
   const day = sp.day && /^\d{4}-\d{2}-\d{2}$/.test(sp.day) ? sp.day : today;
 
-  const [status, drafts, posted, rows, score, people, goals, problems] = await Promise.all([
+  const [status, drafts, posted, rows, score, people, goals, problems, week, evidence, weekly] = await Promise.all([
     serviceStatus(),
     pendingDrafts(),
     recentPosted(),
@@ -62,6 +72,9 @@ export default async function Xceler8Page({
     listPeople(),
     listGoals(),
     outboxProblems(),
+    weekCommitments(today),
+    evidenceLog(),
+    lastWeekly(),
   ]);
   const unassigned = people.filter((p) => p.role === "unassigned").length;
   const menteeCount = people.filter((p) => p.role === "mentee").length;
@@ -307,6 +320,107 @@ export default async function Xceler8Page({
         </div>
       </section>
 
+      {/* Commitments */}
+      <section id="commitments" className="space-y-3">
+        <h2 className="text-lg font-semibold text-zinc-900">
+          This week&apos;s commitments <span className="text-sm font-normal text-zinc-500">(week of {dayLabel(week.week)})</span>
+        </h2>
+        <p className="text-sm text-zinc-500">
+          Named in Monday&apos;s 8:00 check-in, checked in Friday&apos;s 19:00 one. Saturday at 10:00 the group gets the league table of kept commitments.
+        </p>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {week.rows.length === 0 && <p className={`${card} text-sm text-zinc-500`}>No mentees yet.</p>}
+          {week.rows.map((r) => {
+            const startup = startupById(r.person.startupId);
+            return (
+              <div key={r.person.jid} className={card}>
+                <p className="flex items-center justify-between gap-2 font-semibold text-zinc-900">
+                  <span>
+                    {r.person.name || r.person.jid.split("@")[0]}
+                    {startup && <span className="font-normal text-zinc-500"> · {startup.name}</span>}
+                  </span>
+                  {r.commitments.length > 0 && (
+                    <span className="text-sm font-normal text-zinc-500">
+                      {r.kept} of {r.commitments.length} kept{r.partial ? `, ${r.partial} partly` : ""}
+                    </span>
+                  )}
+                </p>
+                {r.commitments.length === 0 ? (
+                  <p className="mt-2 text-sm text-zinc-400">None named yet this week</p>
+                ) : (
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {r.commitments.map((c) => {
+                      const chip = COMMIT_CHIP[c.status] ?? COMMIT_CHIP.open;
+                      return (
+                        <li key={c.id} className="flex items-start gap-2" title={c.statusQuote ? `“${c.statusQuote}”` : `“${c.quote}”`}>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${chip.cls}`}>{chip.text}</span>
+                          <span className="text-zinc-700">{c.text}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Customer evidence */}
+      <section id="customers" className="space-y-3">
+        <h2 className="text-lg font-semibold text-zinc-900">Customer evidence</h2>
+        <p className="text-sm text-zinc-500">
+          Every customer conversation, trial, order, payment or letter of intent a mentee reported, in their own words. This is the traction slide for Demo Day.
+        </p>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {STARTUPS.map((s) => {
+            const mine = evidence.filter((e) => e.startupId === s.id);
+            const counts = Object.entries(SIGNAL_LABEL)
+              .map(([k, v]) => [v, mine.filter((e) => e.signal === k).length] as const)
+              .filter(([, n]) => n > 0);
+            return (
+              <div key={s.id} className={card}>
+                <p className="font-semibold text-zinc-900">S/N {s.sn} · {s.name}</p>
+                <p className="text-xs text-zinc-500">
+                  {mine.length === 0 ? "Nothing reported yet" : counts.map(([v, n]) => `${v} ${n}`).join(" · ")}
+                </p>
+                <ul className="mt-2 space-y-2 text-sm">
+                  {mine.slice(0, 6).map((e) => (
+                    <li key={e.id}>
+                      <span className="mr-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-800">{SIGNAL_LABEL[e.signal] ?? e.signal}</span>
+                      <span className="text-zinc-700">“{e.quote}”</span>
+                      <span className="text-zinc-400"> · {firstName(e.person?.name)}, {dayLabel(e.day)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+        {evidence.some((e) => !e.startupId) && (
+          <p className="text-xs text-amber-700">Some evidence came from mentees with no startup set. Pick their startup under People.</p>
+        )}
+      </section>
+
+      {/* Friday brief */}
+      <section id="brief" className="space-y-3">
+        <h2 className="text-lg font-semibold text-zinc-900">Friday brief</h2>
+        <p className="text-sm text-zinc-500">
+          Sent to your WhatsApp on Thursday at 21:00 (each startup&apos;s week) and Friday at 15:00 (the one decision each team wants from you at 4 PM).
+        </p>
+        {!weekly.brief && !weekly.decisions && <p className={`${card} text-sm text-zinc-500`}>The first brief goes out on Thursday at 21:00.</p>}
+        <div className="grid gap-3 lg:grid-cols-2">
+          {[weekly.brief, weekly.decisions].map((w) =>
+            w ? (
+              <div key={w.at} className={card}>
+                <p className="text-xs text-zinc-400">Sent {dayLabel(w.day)} {lagosTime(new Date(w.at))}</p>
+                <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-zinc-700">{w.text.replace(/\*/g, "")}</pre>
+              </div>
+            ) : null,
+          )}
+        </div>
+      </section>
+
       {/* Goals */}
       <section id="goals" className="space-y-3">
         <h2 className="text-lg font-semibold text-zinc-900">Goals per startup</h2>
@@ -397,6 +511,8 @@ export default async function Xceler8Page({
           ))}
           <li>About 10 minutes after a mentee goes quiet, Claude reads their replies. Every extracted item and every fact in your draft must quote its source word for word, numbers included; code checks it. A draft that fails is shown in red and posts only after you edit it.</li>
           <li>Nothing you see here posts until you press Post. It goes out within about 30 seconds as a reply to the mentee&apos;s message. You get a WhatsApp note when drafts are waiting, at most every 30 minutes.</li>
+          <li>Monday&apos;s morning check-in also asks for 3 commitments for the week; Friday evening&apos;s asks which were kept. Every evening asks about customers. Friday morning asks for the one decision each team wants from you.</li>
+          <li>Thursday 21:00 and Friday 15:00 you get the brief and the decisions on WhatsApp. Saturday 10:00 the league table of kept commitments posts to the group by itself (built in code from quoted replies, no AI wording).</li>
           <li>Voice notes are not transcribed; photos and documents are read by their caption only.</li>
         </ul>
       </section>

@@ -99,6 +99,37 @@ const DDL: string[] = [
     "lastError" TEXT,
     CONSTRAINT "Xceler8Outbox_pkey" PRIMARY KEY ("id")
   )`,
+  `CREATE TABLE IF NOT EXISTS "Xceler8Commitment" (
+    "id" SERIAL NOT NULL,
+    "jid" TEXT NOT NULL,
+    "week" TEXT NOT NULL,
+    "day" TEXT NOT NULL,
+    "slot" TEXT NOT NULL,
+    "text" TEXT NOT NULL,
+    "quote" TEXT NOT NULL,
+    "msgId" INTEGER,
+    "status" TEXT NOT NULL DEFAULT 'open',
+    "statusQuote" TEXT,
+    "statusDay" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "Xceler8Commitment_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "Xceler8Commitment_week_jid_idx" ON "Xceler8Commitment"("week", "jid")`,
+  `CREATE TABLE IF NOT EXISTS "Xceler8Evidence" (
+    "id" SERIAL NOT NULL,
+    "jid" TEXT NOT NULL,
+    "startupId" TEXT,
+    "day" TEXT NOT NULL,
+    "slot" TEXT NOT NULL,
+    "signal" TEXT NOT NULL,
+    "text" TEXT NOT NULL,
+    "quote" TEXT NOT NULL,
+    "msgId" INTEGER,
+    "reviewId" INTEGER,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "Xceler8Evidence_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "Xceler8Evidence_day_idx" ON "Xceler8Evidence"("day")`,
   `ALTER TABLE "Xceler8Kv" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "Xceler8Person" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "Xceler8Message" ENABLE ROW LEVEL SECURITY`,
@@ -107,7 +138,22 @@ const DDL: string[] = [
   `ALTER TABLE "Xceler8Draft" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "Xceler8Goal" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "Xceler8Outbox" ENABLE ROW LEVEL SECURITY`,
+  `ALTER TABLE "Xceler8Commitment" ENABLE ROW LEVEL SECURITY`,
+  `ALTER TABLE "Xceler8Evidence" ENABLE ROW LEVEL SECURITY`,
 ];
+
+// Gives the WhatsApp service's own login (xceler8_mentor) use of the Xceler8 tables only, whichever
+// side created them. Identical to MENTOR_GRANTS in src/mentor/ddl.js; skipped where the role does not exist.
+const GRANTS = `DO $$ DECLARE t text; BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'xceler8_mentor') THEN
+    FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'Xceler8%' LOOP
+      EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON public.%I TO xceler8_mentor', t);
+    END LOOP;
+    FOR t IN SELECT sequencename FROM pg_sequences WHERE schemaname = 'public' AND sequencename LIKE 'Xceler8%' LOOP
+      EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE public.%I TO xceler8_mentor', t);
+    END LOOP;
+  END IF;
+END $$`;
 
 let ensured: Promise<void> | null = null;
 
@@ -115,6 +161,11 @@ export function ensureXceler8Tables(): Promise<void> {
   if (!ensured) {
     ensured = (async () => {
       for (const stmt of DDL) await prisma.$executeRawUnsafe(stmt);
+      try {
+        await prisma.$executeRawUnsafe(GRANTS);
+      } catch {
+        // only the owning side can grant; the other side will
+      }
     })().catch((err) => {
       ensured = null;
       throw err;

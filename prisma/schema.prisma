@@ -1061,3 +1061,38 @@ model Xceler8Outbox {
   attempts    Int      @default(0)
   lastError   String?
 }
+
+// A mentee's weekly commitment (named on Monday, checked on Friday). week = that Monday's date.
+model Xceler8Commitment {
+  id          Int      @id @default(autoincrement())
+  jid         String
+  week        String
+  day         String
+  slot        String
+  text        String
+  quote       String
+  msgId       Int?
+  status      String   @default("open")
+  statusQuote String?
+  statusDay   String?
+  createdAt   DateTime @default(now())
+
+  @@index([week, jid])
+}
+
+// A customer conversation, trial, order, payment or LOI a mentee reported (quote-checked).
+model Xceler8Evidence {
+  id        Int      @id @default(autoincrement())
+  jid       String
+  startupId String?
+  day       String
+  slot      String
+  signal    String
+  text      String
+  quote     String
+  msgId     Int?
+  reviewId  Int?
+  createdAt DateTime @default(now())
+
+  @@index([day])
+}
