@@ -130,6 +130,10 @@ export default async function CoachingAdminPage() {
                 <a href={bookingPageUrl(r.token)} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-700 hover:underline">
                   Their booking page
                 </a>
+                <form action={removeRequest}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <button className="font-medium text-red-700 hover:underline">Delete</button>
+                </form>
               </div>
             )}
 
