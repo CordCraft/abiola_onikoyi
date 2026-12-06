@@ -87,36 +87,21 @@ export function SlotPicker() {
     : "";
 
   return (
-    <div className="glass rounded-3xl p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-zinc-400">
-            Office hours, shown in your time
-          </p>
-          <p className="mt-1 text-sm text-zinc-400">
-            {now ? (
-              <>
-                Your zone: <span className="font-medium text-white">{tzLabel}</span>
-              </>
-            ) : (
-              "Sunday to Wednesday and Saturday, 7pm to 10pm Riyadh time (UTC+3)"
-            )}
-          </p>
-        </div>
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b ed-rule pb-4">
+        <p className="ed-label">
+          {now ? <>Times shown in your zone · {tzLabel}</> : "Sunday to Wednesday and Saturday, 7pm to 10pm Riyadh (UTC+3)"}
+        </p>
         {status && (
-          <span
-            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${
-              status.open ? "bg-emerald-400/15 text-emerald-300" : "bg-white/5 text-zinc-300"
-            }`}
-          >
-            <span className={`h-2 w-2 rounded-full ${status.open ? "pulse-ring bg-emerald-400" : "bg-zinc-500"}`} />
-            {status.open ? "Sessions running now" : "Off the clock"} · Riyadh {status.riyadhClock}
-          </span>
+          <p className="ed-label flex items-center gap-2">
+            <span className={`h-1.5 w-1.5 rounded-full ${status.open ? "ed-bg-signal" : "bg-[var(--ed-dim)]"}`} />
+            {status.open ? "In session now" : "Off the clock"} · Riyadh {status.riyadhClock}
+          </p>
         )}
       </div>
 
       {now ? (
-        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 border-l ed-rule sm:grid-cols-3 lg:grid-cols-5">
           {slots.map((s, i) => {
             const active = picked === i;
             return (
@@ -125,50 +110,50 @@ export function SlotPicker() {
                 type="button"
                 onClick={() => setPicked(active ? null : i)}
                 aria-pressed={active}
-                className={`rounded-2xl border px-3 py-3 text-left transition-all ${
-                  active
-                    ? "border-accent bg-accent/15 shadow-[0_0_0_1px] shadow-accent/40"
-                    : "border-white/10 bg-white/[0.03] hover:border-white/30 hover:bg-white/[0.06]"
+                className={`border-b border-r ed-rule px-4 py-4 text-left transition-colors ${
+                  active ? "bg-[var(--ed-ink)] text-[var(--ed-bg)]" : "hover:bg-[rgb(237_234_227/0.04)]"
                 }`}
               >
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <span className={`block font-mono text-[11px] uppercase tracking-wider ${active ? "opacity-60" : "ed-mute"}`}>
                   {fmt(s.utc, tz, { weekday: "short", day: "numeric", month: "short" })}
                 </span>
-                <span className="mt-0.5 block text-lg font-semibold text-white">
+                <span className="ed-serif mt-1 block text-3xl leading-none">
                   {fmt(s.utc, tz, { hour: "2-digit", minute: "2-digit" })}
                 </span>
-                <span className="block text-[11px] text-zinc-500">{s.riyadhLabel.split(" ")[1]} Riyadh</span>
+                <span className={`mt-1.5 block font-mono text-[10px] ${active ? "opacity-60" : "ed-dim"}`}>
+                  {s.riyadhLabel.split(" ")[1]} Riyadh
+                </span>
               </button>
             );
           })}
         </div>
       ) : (
-        <ul className="mt-6 grid gap-2 text-sm text-zinc-300 sm:grid-cols-3">
-          {["7:00 pm", "8:00 pm", "9:00 pm"].map((t) => (
-            <li key={t} className="rounded-2xl border border-white/10 px-4 py-3">
-              {t} Riyadh
+        <ul className="grid border-l ed-rule sm:grid-cols-3">
+          {["19:00", "20:00", "21:00"].map((t) => (
+            <li key={t} className="border-b border-r ed-rule px-4 py-4">
+              <span className="ed-serif text-3xl">{t}</span> <span className="ed-label">Riyadh</span>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="mt-6 flex flex-col gap-3 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-zinc-400">
+      <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="max-w-md text-sm ed-mute">
           {chosen ? (
             <>
-              Selected: <span className="text-white">{chosenText}</span>
+              Holding <span className="text-[var(--ed-ink)]">{chosenText}</span>.
             </>
           ) : (
-            "Tap a slot to hold it, then book it below. Thursdays and Fridays are off."
+            "Pick a slot, then book it. Thursdays and Fridays are off."
           )}
         </p>
         <a
           href={bookingHref(chosen ? chosenText : null)}
           target={COACHING.booking.primary ? "_blank" : undefined}
           rel="noopener noreferrer"
-          className="shrink-0 rounded-full bg-gradient-to-r from-accent to-accent-2 px-6 py-3 text-center text-sm font-semibold text-zinc-950 transition hover:brightness-110"
+          className="ed-btn shrink-0 justify-center"
         >
-          {chosen ? "Book this slot" : "Book a session"}
+          {chosen ? "Book this slot" : "Book a session"} <span className="ed-arrow">→</span>
         </a>
       </div>
     </div>

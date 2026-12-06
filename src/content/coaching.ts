@@ -16,6 +16,8 @@ export type PayRail = {
   currencies: string;
   /** Pay-now link. Empty string = details are sent with the booking confirmation. */
   href: string;
+  /** Shown with a copy button when there is no link, e.g. an Interac e-mail. */
+  payTo?: string;
   note: string;
 };
 
@@ -82,8 +84,8 @@ export const COACHING = {
       name: "Wise",
       bestFor: "Low-fee bank transfer from almost any country",
       currencies: "USD, CAD, GBP, EUR",
-      href: "",
-      note: "Local account details in your currency, so no international wire fees.",
+      href: "https://wise.com/pay/me/abiolao50",
+      note: "Pay from your bank or card in your own currency; enter USD 100.",
     },
     {
       id: "interac",
@@ -91,7 +93,8 @@ export const COACHING = {
       bestFor: "Clients in Canada",
       currencies: "CAD",
       href: "",
-      note: "Autodeposit, no security question needed.",
+      payTo: "abiolaonikoyi@gmail.com",
+      note: "Send the CAD equivalent of USD 100. Autodeposit, no security question needed.",
     },
     {
       id: "crypto",

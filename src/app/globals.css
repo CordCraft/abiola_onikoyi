@@ -269,3 +269,139 @@ section[id] {
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------- */
+/* Editorial system for /ai-coach (.ed scope). One warm neutral, one       */
+/* signal colour, hairline rules instead of boxes, serif display type.     */
+/* ---------------------------------------------------------------------- */
+
+.ed {
+  --ed-bg: #0d0d0c;
+  --ed-ink: #edeae3;
+  --ed-mute: #8f8c84;
+  --ed-dim: #5d5b56;
+  --ed-rule: rgb(237 234 227 / 0.12);
+  --ed-signal: #ff5b21;
+  background: var(--ed-bg);
+  color: var(--ed-ink);
+}
+.ed ::selection {
+  background: var(--ed-signal);
+  color: #0d0d0c;
+}
+.ed-serif {
+  font-family: var(--font-ed-serif), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.ed-rule {
+  border-color: var(--ed-rule);
+}
+.ed-mute {
+  color: var(--ed-mute);
+}
+.ed-dim {
+  color: var(--ed-dim);
+}
+.ed-signal {
+  color: var(--ed-signal);
+}
+.ed-bg-signal {
+  background: var(--ed-signal);
+}
+.ed-label {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ed-mute);
+}
+
+/* Link that draws its underline on hover */
+.ed-link {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ed-link:hover {
+  background-size: 100% 1px;
+}
+
+/* The one button: solid ink, arrow nudges on hover */
+.ed-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 9999px;
+  background: var(--ed-ink);
+  color: var(--ed-bg);
+  padding: 0.95rem 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+.ed-btn:hover {
+  background: var(--ed-signal);
+}
+.ed-btn .ed-arrow {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ed-btn:hover .ed-arrow {
+  transform: translateX(4px);
+}
+
+/* Index rows: quiet until pointed at, then the row lifts into focus */
+.ed-index:hover .ed-row {
+  opacity: 0.4;
+}
+.ed-index .ed-row {
+  transition: opacity 0.3s ease, background 0.3s ease;
+}
+.ed-index .ed-row:hover,
+.ed-index .ed-row:focus-within {
+  opacity: 1;
+  background: rgb(237 234 227 / 0.03);
+}
+.ed-row-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ed-row:hover .ed-row-more,
+.ed-row:focus-within .ed-row-more {
+  grid-template-rows: 1fr;
+}
+@media (hover: none) {
+  .ed-row-more {
+    grid-template-rows: 1fr;
+  }
+}
+
+.ed-caret {
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-caret {
+    animation: none;
+  }
+  .ed-row-more,
+  .ed-index .ed-row,
+  .ed-link,
+  .ed-btn .ed-arrow {
+    transition: none;
+  }
+}
+
+@keyframes ed-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ed-stamp-spin {
+  animation: ed-spin 22s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-stamp-spin {
+    animation: none;
+  }
+}

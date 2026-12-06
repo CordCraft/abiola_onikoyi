@@ -1,13 +1,32 @@
 import type { Metadata } from "next";
+import { Instrument_Serif } from "next/font/google";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
 import { Reveal } from "@/components/anim/Reveal";
-import { HeroTerminal } from "@/components/coach/HeroTerminal";
-import { BuildWall } from "@/components/coach/BuildWall";
+import { TypeLine } from "@/components/coach/TypeLine";
+import { BuildIndex } from "@/components/coach/BuildIndex";
 import { SlotPicker } from "@/components/coach/SlotPicker";
+import { CopyText } from "@/components/coach/CopyText";
 import { BUILDS, BUILD_TOTALS, JOURNEY, MILLION } from "@/content/builds";
 import { COACHING, COACHING_FAQ, bookingHref, bookingMailto } from "@/content/coaching";
 import { JsonLd, PERSON_ID, SITE_URL } from "@/lib/seo";
+
+// Design notes (editorial system, see .ed in globals.css):
+// one serif for display and one sans for reading (Vignelli), ruled grid with
+// numbered sections (Muller-Brockmann), type as the image (Scher), one idea
+// per screen and one primary action (Ive), less but better: no glass, glows
+// or gradients (Rams), a single signal colour that only ever means money or
+// "act now" (Linear), details that appear on intent (Freiberg), the price as
+// one precise object (Stripe), a first-person voice (van Schneider), and one
+// playful moment, the rotating stamp (Walsh).
+
+const serif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-ed-serif",
+  display: "swap",
+});
 
 const PAGE = `${SITE_URL}/ai-coach`;
 const SERVICE_ID = `${PAGE}#service`;
@@ -49,41 +68,65 @@ export const metadata: Metadata = {
   },
 };
 
-const GOALS = [
-  "Launch a side business",
-  "Build your website this week",
-  "Write a CV that gets calls",
-  "Automate your WhatsApp replies",
-  "Pass IELTS",
-  "Get your taxes in order",
-  "Plan meals and workouts",
-  "Run a rental property",
-  "Write a business plan",
-  "Answer customers faster",
-  "Study smarter",
-  "Make an app without coding",
-  "Organise your week",
-  "Grow on social media",
+const LIFE_AREAS: [string, string][] = [
+  ["Business", "Find the idea, build the site, take payments, answer customers."],
+  ["Career", "CVs, cover letters, interview practice, the move you keep postponing."],
+  ["Money", "Budgets, paperwork, taxes, invoices, and where it all goes."],
+  ["Time", "An assistant that reads, drafts, plans and reminds, so evenings come back."],
+  ["Health and family", "Routines, meal and training plans, school runs and family admin."],
+  ["Learning", "Exams, languages, new skills: a tutor that adapts to you."],
 ];
 
-const LIFE_AREAS = [
-  { icon: "M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M9 17h1m4 0h1", title: "Business", body: "Find the idea, build the site, take payments, answer customers, market it." },
-  { icon: "M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2zM16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2", title: "Career", body: "CVs, cover letters, interview practice, a portfolio, the move you keep postponing." },
-  { icon: "M12 6.25v13.5M6.75 12h10.5M3 12a9 9 0 1018 0 9 9 0 00-18 0z", title: "Money", body: "Budgets, paperwork, taxes, invoices and a clear view of where it all goes." },
-  { icon: "M4.5 12.75l6 6 9-13.5", title: "Productivity", body: "An assistant that reads, drafts, plans and reminds, so your evenings come back." },
-  { icon: "M12 21s-7-4.35-7-10a4 4 0 017-2.65A4 4 0 0119 11c0 5.65-7 10-7 10z", title: "Health and family", body: "Routines, meal plans, training plans, school runs and family admin." },
-  { icon: "M12 14l9-5-9-5-9 5 9 5zm0 0v7m-6-4.5V12", title: "Learning", body: "Exams, languages, new skills: a tutor that adapts to you, at 2am if needed." },
+const STEPS: [string, string][] = [
+  ["Before", "You send your goal in two lines. I arrive with a plan for the hour."],
+  ["0 to 10", "We agree the one outcome that would make the hour worth it."],
+  ["10 to 50", "Hands on keyboard. We build it together, on your screen, with your data."],
+  ["50 to 60", "You leave with it working, plus the prompts and next steps to go on alone."],
 ];
 
-const STEPS = [
-  { t: "Before we meet", d: "You send your goal in two lines. I come with a plan for the hour." },
-  { t: "Minutes 0 to 10", d: "We pin down the one outcome that would make this hour worth it." },
-  { t: "Minutes 10 to 50", d: "Hands on keyboard. We build it together with Claude or ChatGPT, on your screen, with your data." },
-  { t: "Minutes 50 to 60", d: "You leave with it working, plus the prompts and next steps to keep going alone." },
+const INCLUDED = [
+  "60 minutes, live on Google Meet",
+  "Your screen, your goal, your data",
+  "A working result before we hang up",
+  "Your prompts and next steps in writing",
+  "Recording on request",
 ];
 
 function fmtUsd(n: number) {
   return `USD ${n.toLocaleString("en-US")}`;
+}
+
+/** Section opener: number and label in the left column, title on the right. */
+function Head({ n, label, children }: { n: string; label: string; children: React.ReactNode }) {
+  return (
+    <Reveal y={24} className="grid gap-4 border-t ed-rule pt-6 md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] md:gap-10">
+      <p className="ed-label">
+        <span className="ed-signal">{n}</span>&nbsp;&nbsp;{label}
+      </p>
+      <h2 className="ed-serif max-w-3xl text-4xl leading-[1.02] sm:text-6xl">{children}</h2>
+    </Reveal>
+  );
+}
+
+/** The one playful object: a stamp that turns slowly. */
+function Stamp() {
+  const text = "ONE HOUR \u00b7 USD 100 \u00b7 HANDS ON \u00b7 ";
+  return (
+    <svg viewBox="0 0 120 120" className="h-28 w-28 sm:h-32 sm:w-32" aria-hidden>
+      <defs>
+        <path id="ed-stamp-circle" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
+      </defs>
+      <circle cx="60" cy="60" r="58" fill="var(--ed-signal)" />
+      <g className="ed-stamp-spin" style={{ transformOrigin: "60px 60px" }}>
+        <text fill="#0d0d0c" fontSize="10.4" fontFamily="var(--font-geist-mono), monospace" letterSpacing="1.6">
+          <textPath href="#ed-stamp-circle">{text + text}</textPath>
+        </text>
+      </g>
+      <text x="60" y="68" textAnchor="middle" fill="#0d0d0c" fontSize="26" fontFamily="var(--font-ed-serif), serif" fontStyle="italic">
+        hi.
+      </text>
+    </svg>
+  );
 }
 
 export default function AiCoachPage() {
@@ -165,368 +208,292 @@ export default function AiCoachPage() {
   };
 
   const reached = MILLION.milestones.filter((m) => m.reached).length;
-  const pct = MILLION.revenueToDateUsd != null ? Math.max(0.6, (MILLION.revenueToDateUsd / MILLION.goalUsd) * 100) : null;
+  const progress = MILLION.revenueToDateUsd != null
+    ? Math.max(0.6, (MILLION.revenueToDateUsd / MILLION.goalUsd) * 100)
+    : (reached / MILLION.milestones.length) * 100;
   const bookExternal = Boolean(COACHING.booking.primary);
 
   return (
-    <>
+    <div className={`ed ${serif.variable} flex min-h-screen flex-col`}>
       <JsonLd data={ld} />
       <Nav />
       <main className="flex-1 overflow-x-hidden">
-        {/* ------------------------------------------------------------ Hero */}
-        <section className="relative flex min-h-[100svh] items-center overflow-hidden pt-24">
-          <div aria-hidden className="absolute inset-0 overflow-hidden">
-            <div className="aurora" />
-            <div className="grid-floor absolute inset-0" />
-            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent" />
+        {/* -------------------------------------------------------- Hero */}
+        <section className="mx-auto max-w-6xl px-6 pb-24 pt-28 sm:pt-32">
+          <Reveal y={16} stagger={0.05} className="grid grid-cols-2 gap-y-2 border-b ed-rule pb-4 sm:grid-cols-4">
+            <p className="ed-label">Abiola Onikoyi</p>
+            <p className="ed-label">AI coach, by appointment</p>
+            <p className="ed-label hidden sm:block">Riyadh · UTC+3</p>
+            <p className="ed-label hidden text-right sm:block">Since June 2026</p>
+          </Reveal>
+
+          <Reveal y={36}>
+            <h1 className="ed-serif mt-12 text-[3.4rem] leading-[0.95] sm:mt-16 sm:text-[6.5rem] lg:text-[8.25rem]">
+              I build companies with AI, <em className="ed-mute">after work.</em>
+            </h1>
+          </Reveal>
+
+          <div className="mt-14 grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] md:gap-10">
+            <Reveal y={24} className="order-2 md:order-1">
+              <div className="relative max-w-[15rem]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/photo.jpg"
+                  alt="Abiola Onikoyi"
+                  width={480}
+                  height={720}
+                  className="aspect-[4/5] w-full object-cover grayscale"
+                />
+                <div className="absolute -bottom-10 -right-12 sm:-right-14">
+                  <Stamp />
+                </div>
+              </div>
+              <p className="mt-14 max-w-[15rem] text-xs leading-relaxed ed-mute">
+                Petroleum engineer at Saudi Aramco by day. Seventeen years in energy, five US patents.
+              </p>
+            </Reveal>
+
+            <Reveal y={24} className="order-1 md:order-2">
+              <p className="max-w-2xl text-xl leading-relaxed sm:text-2xl">
+                In six months of evenings I shipped {BUILD_TOTALS.products} products with Claude.{" "}
+                {BUILD_TOTALS.earning} of them take money from real customers. I am not a software engineer; I learned
+                to talk to AI. <span className="ed-mute">Give me one hour and I will teach you to do the same, for
+                whatever you are chasing.</span>
+              </p>
+              <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
+                <a href="#book" className="ed-btn">
+                  Book an hour · {fmtUsd(COACHING.price.amount)} <span className="ed-arrow">→</span>
+                </a>
+                <a href="#work" className="text-sm"><span className="ed-link">See the work first</span></a>
+              </div>
+              <div className="mt-12 border-t ed-rule pt-5">
+                <TypeLine />
+              </div>
+            </Reveal>
           </div>
 
-          <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-6 pb-20 lg:grid-cols-[1.1fr_1fr]">
-            <Reveal y={30} stagger={0.1}>
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-300">
-                <span className="pulse-ring h-2 w-2 rounded-full bg-emerald-400" />
-                AI coach · 1 hour · {fmtUsd(COACHING.price.amount)}
-              </p>
-              <h1 className="mt-6 text-4xl font-semibold leading-[1.04] tracking-tight text-white sm:text-6xl lg:text-[3.4rem] xl:text-[4rem]">
-                By day I engineer oil fields.{" "}
-                <span className="gradient-text">By night I build companies with AI.</span>
-              </h1>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-300">
-                In six months of evenings I shipped {BUILD_TOTALS.products} products with Claude, and{" "}
-                {BUILD_TOTALS.earning} of them make money. I am not a software engineer. I learned to talk to AI.
-                Give me one hour and I will teach you to do the same for whatever you are chasing.
-              </p>
-              <div className="mt-9 flex flex-wrap items-center gap-3">
-                <a
-                  href="#book"
-                  className="rounded-full bg-gradient-to-r from-accent to-accent-2 px-7 py-3.5 text-sm font-semibold text-zinc-950 shadow-[0_8px_30px_-6px] shadow-accent/50 transition hover:brightness-110"
-                >
-                  Book a session · {fmtUsd(COACHING.price.amount)}
-                </a>
-                <a
-                  href="#builds"
-                  className="rounded-full border border-white/20 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/10"
-                >
-                  See the receipts
-                </a>
+          <Reveal className="mt-24 grid grid-cols-2 border-t ed-rule sm:grid-cols-4" stagger={0.06}>
+            {[
+              { v: String(BUILD_TOTALS.products), l: "products shipped" },
+              { v: String(BUILD_TOTALS.earning), l: "earning money", signal: true },
+              { v: BUILD_TOTALS.commits, l: "commits" },
+              { v: String(BUILD_TOTALS.months), l: "months, evenings only" },
+            ].map((s, i) => (
+              <div key={s.l} className={`border-b ed-rule py-6 sm:border-b-0 ${i % 2 === 1 ? "pl-6" : ""} ${i > 0 ? "sm:border-l sm:pl-6" : ""}`}>
+                <p className={`ed-serif text-6xl leading-none sm:text-7xl ${s.signal ? "ed-signal" : ""}`}>{s.v}</p>
+                <p className="ed-label mt-3">{s.l}</p>
               </div>
-              <dl className="mt-12 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4">
-                {[
-                  { v: String(BUILD_TOTALS.products), l: "products shipped" },
-                  { v: String(BUILD_TOTALS.earning), l: "making money" },
-                  { v: BUILD_TOTALS.commits, l: "commits" },
-                  { v: String(BUILD_TOTALS.months), l: "months, after work" },
-                ].map((s) => (
-                  <div key={s.l} className="glass rounded-2xl px-4 py-3">
-                    <dt className="sr-only">{s.l}</dt>
-                    <dd className="text-2xl font-semibold tracking-tight text-white">{s.v}</dd>
-                    <p className="mt-0.5 text-xs text-zinc-400">{s.l}</p>
-                  </div>
+            ))}
+          </Reveal>
+        </section>
+
+        {/* -------------------------------------------------------- Work */}
+        <section id="work" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-24">
+          <Head n="01" label="The work">
+            Everything I have built with AI. <em className="ed-mute">Open any of it.</em>
+          </Head>
+          <div className="mt-14 md:ml-[25%] md:pl-10">
+            <p className="max-w-xl text-sm leading-relaxed ed-mute">
+              Live sites, apps, agents and automations, built in the evenings since June 2026. Orange means it is taking
+              money from customers today. Point at a row for the details. Updated {BUILD_TOTALS.asOf}.
+            </p>
+          </div>
+          <div className="mt-10">
+            <BuildIndex builds={BUILDS} />
+          </div>
+        </section>
+
+        {/* ----------------------------------------------------- Million */}
+        <section id="million" className="mx-auto max-w-6xl px-6 py-24">
+          <Head n="02" label="The road">
+            Building to a million, <em className="ed-mute">in public.</em>
+          </Head>
+
+          <Reveal className="mt-16 md:ml-[25%] md:pl-10">
+            <p className="ed-label">The goal</p>
+            <p className="ed-serif mt-2 text-[3.2rem] leading-none sm:text-[7rem]">
+              {MILLION.revenueToDateUsd != null ? fmtUsd(MILLION.revenueToDateUsd) : "$1,000,000"}
+            </p>
+            <div className="relative mt-8 h-px w-full bg-[var(--ed-rule)]">
+              <div className="absolute inset-y-[-1px] left-0 ed-bg-signal" style={{ width: `${progress}%` }} />
+              <div className="absolute -top-[5px] h-[11px] w-[11px] rounded-full ed-bg-signal" style={{ left: `calc(${progress}% - 5px)` }} />
+            </div>
+            <p className="mt-4 font-mono text-xs ed-mute">
+              {MILLION.revenueToDateUsd != null
+                ? `of ${fmtUsd(MILLION.goalUsd)} · updated ${MILLION.updated}`
+                : `${reached} of ${MILLION.milestones.length} milestones · updated ${MILLION.updated}`}
+            </p>
+
+            <ol className="mt-12 border-t ed-rule">
+              {MILLION.milestones.map((m) => (
+                <li key={m.label} className="grid grid-cols-[5.5rem_1fr_auto] items-baseline gap-4 border-b ed-rule py-4">
+                  <span className="font-mono text-xs ed-mute">{m.when}</span>
+                  <span className={m.reached ? "" : "ed-mute"}>{m.label}</span>
+                  <span className={`font-mono text-xs ${m.reached ? "ed-signal" : "ed-dim"}`}>{m.reached ? "done" : "ahead"}</span>
+                </li>
+              ))}
+            </ol>
+          </Reveal>
+        </section>
+
+        {/* ----------------------------------------------------- Journey */}
+        <section id="journey" className="mx-auto max-w-6xl px-6 py-24">
+          <Head n="03" label="The story">
+            From the first prompt <em className="ed-mute">to a portfolio.</em>
+          </Head>
+          <Reveal className="mt-14 border-t ed-rule md:ml-[25%] md:pl-10" stagger={0.05}>
+            {JOURNEY.map((j) => (
+              <div key={j.when} className="grid gap-2 border-b ed-rule py-7 sm:grid-cols-[9rem_1fr] sm:gap-8">
+                <p className="font-mono text-xs ed-mute">{j.when}</p>
+                <div>
+                  <h3 className="ed-serif text-3xl leading-tight">{j.title}</h3>
+                  <p className="mt-2 max-w-xl leading-relaxed ed-mute">{j.body}</p>
+                </div>
+              </div>
+            ))}
+          </Reveal>
+        </section>
+
+        {/* ----------------------------------------------------- Session */}
+        <section id="session" className="mx-auto max-w-6xl px-6 py-24">
+          <Head n="04" label="The hour">
+            One hour. Your goal. <em className="ed-mute">You leave with it working.</em>
+          </Head>
+          <Reveal className="mt-16 grid border-t ed-rule sm:grid-cols-2 lg:grid-cols-4" stagger={0.06}>
+            {STEPS.map(([t, d], i) => (
+              <div key={t} className={`border-b ed-rule py-7 lg:border-b-0 ${i > 0 ? "lg:border-l lg:pl-6" : ""} ${i % 2 === 1 ? "sm:border-l sm:pl-6 lg:pl-6" : "lg:pr-6"}`}>
+                <p className="font-mono text-xs ed-signal">{t}</p>
+                <p className="mt-4 leading-relaxed">{d}</p>
+              </div>
+            ))}
+          </Reveal>
+
+          <Reveal className="mt-20 md:ml-[25%] md:pl-10">
+            <p className="ed-label">What people bring</p>
+            <dl className="mt-4 grid border-t ed-rule sm:grid-cols-2 sm:gap-x-10">
+              {LIFE_AREAS.map(([t, d]) => (
+                <div key={t} className="border-b ed-rule py-5">
+                  <dt className="ed-serif text-2xl">{t}</dt>
+                  <dd className="mt-1 text-sm leading-relaxed ed-mute">{d}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+        </section>
+
+        {/* -------------------------------------------------------- Book */}
+        <section id="book" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-24">
+          <Head n="05" label="Book">
+            Pick an evening.
+          </Head>
+
+          <Reveal className="mt-16 grid gap-10 border-t ed-rule pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+            <div>
+              <p className="ed-label">The session</p>
+              <p className="ed-serif mt-3 text-7xl leading-none">
+                ${COACHING.price.amount}
+                <span className="ml-2 font-sans text-base ed-mute">/ hour</span>
+              </p>
+              <ul className="mt-6 space-y-2.5 text-sm">
+                {INCLUDED.map((x) => (
+                  <li key={x} className="flex gap-3">
+                    <span className="ed-signal">+</span>
+                    <span className="ed-mute">{x}</span>
+                  </li>
                 ))}
-              </dl>
-            </Reveal>
-
-            <Reveal y={40}>
-              <div className="relative">
-                <div aria-hidden className="float-y absolute -right-3 -top-6 z-10 rounded-full bg-amber-300 px-3 py-1 text-xs font-bold text-zinc-950 shadow-lg">
-                  real products ↓
-                </div>
-                <HeroTerminal />
-                <p className="mt-3 text-center text-xs text-zinc-500">
-                  Every line above is a product on this page.
-                </p>
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-        {/* ------------------------------------------------------- Marquee */}
-        <section aria-label="Goals people bring" className="marquee border-y hairline bg-white/[0.02] py-5">
-          <div className="flex overflow-hidden">
-            <div className="marquee-track flex shrink-0 gap-3 pr-3">
-              {[...GOALS, ...GOALS].map((g, i) => (
-                <span key={i} className="whitespace-nowrap rounded-full border border-white/10 px-4 py-1.5 text-sm text-zinc-300" aria-hidden={i >= GOALS.length}>
-                  {g}
-                </span>
-              ))}
+              </ul>
+              <p className="mt-6 text-xs leading-relaxed ed-dim">
+                Free rescheduling up to 24 hours ahead. If I have to move it, you choose a new slot or a full refund.
+              </p>
             </div>
-          </div>
-        </section>
 
-        {/* -------------------------------------------------------- Builds */}
-        <section id="builds" className="relative py-28">
-          <div className="mx-auto max-w-6xl px-6">
-            <Reveal>
-              <p className="text-sm font-semibold uppercase tracking-[0.25em] gradient-text">The receipts</p>
-              <h2 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                Everything I have built with AI. Click any of them.
-              </h2>
-              <p className="mt-4 max-w-2xl text-zinc-400">
-                Live sites, apps, agents and automations, built in the evenings since June 2026. Amber means it is
-                taking money from real customers today. Updated {BUILD_TOTALS.asOf}.
-              </p>
-            </Reveal>
-            <div className="mt-10">
-              <BuildWall builds={BUILDS} />
-            </div>
-          </div>
-        </section>
-
-        {/* ------------------------------------------------- Million meter */}
-        <section id="million" className="relative overflow-hidden py-28">
-          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(251,191,36,0.10),transparent)]" />
-          <div className="relative mx-auto max-w-6xl px-6">
-            <Reveal>
-              <p className="text-sm font-semibold uppercase tracking-[0.25em] money-text">The road to a million</p>
-              <h2 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                I am building to <span className="money-text">USD 1,000,000</span> in public. Watch the meter move.
-              </h2>
-              <p className="mt-4 max-w-2xl text-zinc-400">
-                No screenshots of someone else&apos;s Lamborghini. Real milestones, real dates, ticked off as they happen.
-                Coach with me and you get the playbook while it is still being written.
-              </p>
-            </Reveal>
-
-            <Reveal className="mt-12">
-              <div className="glass rounded-3xl p-6 sm:p-10">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
-                      {pct != null ? "Revenue so far" : "Milestones reached"}
-                    </p>
-                    <p className="mt-2 text-5xl font-semibold tracking-tight money-text sm:text-7xl">
-                      {pct != null ? fmtUsd(MILLION.revenueToDateUsd!) : `${reached} of ${MILLION.milestones.length}`}
-                    </p>
-                  </div>
-                  <p className="text-sm text-zinc-500">Goal {fmtUsd(MILLION.goalUsd)} · updated {MILLION.updated}</p>
-                </div>
-
-                <div className="relative mt-8 h-4 overflow-hidden rounded-full bg-white/5">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-200 via-amber-400 to-emerald-400 shadow-[0_0_24px] shadow-amber-400/50"
-                    style={{ width: `${pct ?? (reached / MILLION.milestones.length) * 100}%` }}
-                  />
-                </div>
-
-                <ol className="mt-10 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                  {MILLION.milestones.map((m) => (
-                    <li
-                      key={m.label}
-                      className={`rounded-2xl border p-4 ${
-                        m.reached ? "border-amber-300/30 bg-amber-300/[0.06]" : "border-dashed border-white/15"
-                      }`}
-                    >
-                      <span className={`text-[11px] font-semibold uppercase tracking-wider ${m.reached ? "text-amber-200" : "text-zinc-500"}`}>
-                        {m.reached ? `✓ ${m.when}` : m.when}
-                      </span>
-                      <p className={`mt-1.5 text-sm leading-snug ${m.reached ? "text-white" : "text-zinc-400"}`}>{m.label}</p>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-        {/* ------------------------------------------------------- Journey */}
-        <section id="journey" className="relative py-28">
-          <div className="mx-auto max-w-4xl px-6">
-            <Reveal>
-              <p className="text-sm font-semibold uppercase tracking-[0.25em] gradient-text">My AI journey</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                From the first prompt to a portfolio of companies
-              </h2>
-            </Reveal>
-            <Reveal className="relative mt-14 space-y-10 border-l border-white/10 pl-8" stagger={0.08}>
-              {JOURNEY.map((j, i) => (
-                <div key={j.when} className="relative">
-                  <span
-                    className={`absolute -left-[39px] top-1.5 h-4 w-4 rounded-full border-2 border-background ${
-                      i === JOURNEY.length - 1 ? "pulse-ring bg-accent" : "bg-gradient-to-br from-accent to-accent-2"
-                    }`}
-                  />
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{j.when}</p>
-                  <h3 className="mt-1 text-xl font-semibold text-white">{j.title}</h3>
-                  <p className="mt-2 leading-relaxed text-zinc-400">{j.body}</p>
-                </div>
-              ))}
-            </Reveal>
-          </div>
-        </section>
-
-        {/* ------------------------------------------------------- Session */}
-        <section id="session" className="relative py-28">
-          <div className="mx-auto max-w-6xl px-6">
-            <Reveal>
-              <p className="text-sm font-semibold uppercase tracking-[0.25em] gradient-text">The session</p>
-              <h2 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                One hour. Your goal. You leave with something that works.
-              </h2>
-              <p className="mt-4 max-w-2xl text-zinc-400">
-                Not a lecture and not a slide deck. A live video call where we open Claude (or ChatGPT, or whatever
-                you already use) and make real progress on the thing you care about.
-              </p>
-            </Reveal>
-
-            <Reveal className="mt-12 grid gap-4 md:grid-cols-4" stagger={0.08}>
-              {STEPS.map((s, i) => (
-                <div key={s.t} className="glass rounded-3xl p-6">
-                  <span className="font-mono text-sm gradient-text">0{i + 1}</span>
-                  <h3 className="mt-3 font-semibold text-white">{s.t}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-400">{s.d}</p>
-                </div>
-              ))}
-            </Reveal>
-
-            <Reveal className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" stagger={0.06}>
-              {LIFE_AREAS.map((a) => (
-                <div key={a.title} className="glass glow-card rounded-3xl p-6">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-accent/25 to-accent-2/25">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="text-white">
-                      <path d={a.icon} />
-                    </svg>
-                  </span>
-                  <h3 className="mt-4 text-lg font-semibold text-white">{a.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">{a.body}</p>
-                </div>
-              ))}
-            </Reveal>
-          </div>
-        </section>
-
-        {/* ---------------------------------------------------------- Book */}
-        <section id="book" className="relative py-28">
-          <div className="mx-auto max-w-6xl px-6">
-            <Reveal>
-              <p className="text-sm font-semibold uppercase tracking-[0.25em] gradient-text">Book</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                Pick an evening. <span className="text-zinc-500">{fmtUsd(COACHING.price.amount)} for the hour.</span>
-              </h2>
-              <p className="mt-4 max-w-2xl text-zinc-400">
-                Sunday to Wednesday and Saturday, 7pm to 10pm Riyadh time. The slots below are already in your time
-                zone.
-              </p>
-            </Reveal>
-
-            <Reveal className="mt-10">
+            <div>
               <SlotPicker />
-            </Reveal>
-
-            <Reveal className="mt-5 grid gap-4 sm:grid-cols-3" stagger={0.06}>
-              {COACHING.booking.options.map((o) => (
-                <a
-                  key={o.label}
-                  href={o.href || bookingMailto(null)}
-                  target={o.href ? "_blank" : undefined}
-                  rel="noopener noreferrer"
-                  className="glass glow-card rounded-2xl p-5"
-                >
-                  <p className="font-semibold text-white">{o.href ? `Book on ${o.label} ↗` : `${o.label} booking`}</p>
-                  <p className="mt-1 text-sm text-zinc-400">{o.href ? o.note : "Opening shortly. Until then, request your slot by email and I confirm within a day."}</p>
+              <p className="mt-8 text-sm ed-mute">
+                Rather pick another way?{" "}
+                {COACHING.booking.options.filter((o) => o.href).map((o) => (
+                  <a key={o.label} href={o.href} target="_blank" rel="noopener noreferrer" className="mr-4 text-[var(--ed-ink)]">
+                    <span className="ed-link">{o.label} ↗</span>
+                  </a>
+                ))}
+                <a href={bookingMailto(null)} className="text-[var(--ed-ink)]">
+                  <span className="ed-link">Email me two times that suit you</span>
                 </a>
-              ))}
-              <a href={bookingMailto(null)} className="glass glow-card rounded-2xl p-5">
-                <p className="font-semibold text-white">Email me instead</p>
-                <p className="mt-1 text-sm text-zinc-400">Tell me your goal and two times that work. I reply with a confirmed slot and a Meet link.</p>
-              </a>
-            </Reveal>
-          </div>
-        </section>
-
-        {/* ----------------------------------------------------------- Pay */}
-        <section id="pay" className="relative py-24">
-          <div className="mx-auto max-w-6xl px-6">
-            <Reveal>
-              <p className="text-sm font-semibold uppercase tracking-[0.25em] gradient-text">Pay your way</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                Wherever you are, there is an easy way to pay.
-              </h2>
-              <p className="mt-4 max-w-2xl text-zinc-400">
-                {fmtUsd(COACHING.price.amount)} per session, or the equivalent in your currency. Pay now with a button,
-                or choose a method when you book and the details arrive with your confirmation.
+                .
               </p>
-            </Reveal>
-
-            <Reveal className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" stagger={0.06}>
-              {COACHING.payments.map((p) => (
-                <div key={p.id} className="glass flex flex-col rounded-3xl p-6">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-lg font-semibold text-white">{p.name}</h3>
-                    <span className="rounded-full bg-white/5 px-2.5 py-1 font-mono text-[11px] text-zinc-400">{p.currencies}</span>
-                  </div>
-                  <p className="mt-1 text-sm text-zinc-300">{p.bestFor}</p>
-                  <p className="mt-2 text-sm text-zinc-500">{p.note}</p>
-                  <div className="mt-auto pt-5">
-                    {p.href ? (
-                      <a
-                        href={p.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block rounded-full bg-white px-5 py-2.5 text-center text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200"
-                      >
-                        Pay {fmtUsd(COACHING.price.amount)} now ↗
-                      </a>
-                    ) : (
-                      <a
-                        href={bookingMailto(null)}
-                        className="block rounded-full border border-white/20 px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-white/10"
-                      >
-                        Details sent when you book
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </Reveal>
-          </div>
-        </section>
-
-        {/* ----------------------------------------------------------- FAQ */}
-        <section id="faq" className="relative py-24">
-          <div className="mx-auto max-w-3xl px-6">
-            <Reveal>
-              <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Questions people ask</h2>
-            </Reveal>
-            <div className="mt-8 divide-y divide-white/10 border-y border-white/10">
-              {COACHING_FAQ.map((f) => (
-                <details key={f.q} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left font-medium text-white">
-                    {f.q}
-                    <span className="text-xl text-zinc-500 transition group-open:rotate-45">+</span>
-                  </summary>
-                  <p className="mt-3 leading-relaxed text-zinc-400">{f.a}</p>
-                </details>
-              ))}
             </div>
+          </Reveal>
+        </section>
+
+        {/* --------------------------------------------------------- Pay */}
+        <section id="pay" className="mx-auto max-w-6xl px-6 py-24">
+          <Head n="06" label="Pay">
+            Pay from anywhere, <em className="ed-mute">in your currency.</em>
+          </Head>
+          <Reveal className="mt-16 border-t ed-rule md:ml-[25%] md:pl-10" stagger={0.04}>
+            {COACHING.payments.map((p) => (
+              <div key={p.id} className="grid gap-3 border-b ed-rule py-6 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
+                <div>
+                  <div className="flex flex-wrap items-baseline gap-x-4">
+                    <h3 className="ed-serif text-3xl">{p.name}</h3>
+                    <span className="font-mono text-[11px] ed-dim">{p.currencies}</span>
+                  </div>
+                  <p className="mt-1 text-sm ed-mute">
+                    {p.bestFor}. {p.note}
+                  </p>
+                </div>
+                <div className="sm:text-right">
+                  {p.href ? (
+                    <a href={p.href} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold">
+                      <span className="ed-link">Pay now ↗</span>
+                    </a>
+                  ) : p.payTo ? (
+                    <CopyText text={p.payTo} />
+                  ) : (
+                    <span className="font-mono text-[11px] uppercase tracking-wider ed-dim">Sent with your booking</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </Reveal>
+        </section>
+
+        {/* --------------------------------------------------------- FAQ */}
+        <section id="faq" className="mx-auto max-w-6xl px-6 py-24">
+          <Head n="07" label="Questions">
+            Asked often.
+          </Head>
+          <div className="mt-14 border-t ed-rule md:ml-[25%] md:pl-10">
+            {COACHING_FAQ.map((f) => (
+              <details key={f.q} className="group border-b ed-rule py-6">
+                <summary className="flex cursor-pointer list-none items-baseline justify-between gap-6 text-lg">
+                  {f.q}
+                  <span className="font-mono text-sm ed-mute transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-3 max-w-2xl leading-relaxed ed-mute">{f.a}</p>
+              </details>
+            ))}
           </div>
         </section>
 
-        {/* ----------------------------------------------------- Final CTA */}
-        <section className="relative overflow-hidden py-28">
-          <div aria-hidden className="absolute inset-0 overflow-hidden opacity-70">
-            <div className="aurora" />
-          </div>
-          <div className="relative mx-auto max-w-3xl px-6 text-center">
-            <Reveal>
-              <h2 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl">
-                Your first prompt is <span className="gradient-text">one hour away.</span>
-              </h2>
-              <p className="mx-auto mt-5 max-w-xl text-lg text-zinc-300">
-                Bring a goal. Leave with a working AI setup and the confidence to keep building.
-              </p>
-              <a
-                href={bookExternal ? bookingHref(null) : "#book"}
-                target={bookExternal ? "_blank" : undefined}
-                rel="noopener noreferrer"
-                className="mt-9 inline-block rounded-full bg-gradient-to-r from-accent to-accent-2 px-8 py-4 text-sm font-semibold text-zinc-950 shadow-[0_8px_30px_-6px] shadow-accent/50 transition hover:brightness-110"
-              >
-                Book my session · {fmtUsd(COACHING.price.amount)}
-              </a>
-            </Reveal>
-          </div>
+        {/* ------------------------------------------------------- Close */}
+        <section className="mx-auto max-w-6xl px-6 pb-32 pt-16">
+          <Reveal className="border-t ed-rule pt-16">
+            <h2 className="ed-serif text-[3.2rem] leading-[0.95] sm:text-[6.5rem]">
+              Bring a goal. <em className="ed-mute">Leave with it working.</em>
+            </h2>
+            <a
+              href={bookExternal ? bookingHref(null) : "#book"}
+              target={bookExternal ? "_blank" : undefined}
+              rel="noopener noreferrer"
+              className="ed-btn mt-12"
+            >
+              Book an hour · {fmtUsd(COACHING.price.amount)} <span className="ed-arrow">→</span>
+            </a>
+          </Reveal>
         </section>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }
