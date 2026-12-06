@@ -955,3 +955,109 @@ model JarvisSong {
   @@index([createdAt])
   @@index([videoId])
 }
+
+// ---------------------------------------------------------------------------
+// NASENI Xceler8 mentor group (Abiola is a Technical Mentor; 5 startups).
+// The WhatsApp side runs on Nik Clean's Railway service (CordCraft/reply-guard,
+// src/mentor) and writes these tables directly; /dashboard/mentorship/xceler8
+// reads them and approves drafts. Tables are created by src/lib/xceler8/setup.ts
+// (same DDL as src/mentor/ddl.js there). Times are UTC.
+
+model Xceler8Kv {
+  key       String   @id
+  value     String?
+  updatedAt DateTime @default(now())
+}
+
+// Everyone seen in the group. role: mentee | mentor | staff | ignore | unassigned
+model Xceler8Person {
+  jid       String   @id
+  name      String?
+  phone     String?
+  role      String   @default("unassigned")
+  startupId String?
+  firstSeen DateTime @default(now())
+}
+
+// Group messages from people (never the bot's own). day/slot = the check-in it answers.
+model Xceler8Message {
+  id     Int      @id @default(autoincrement())
+  waId   String?  @unique
+  jid    String
+  name   String?
+  text   String
+  at     DateTime
+  day    String // YYYY-MM-DD, Africa/Lagos
+  slot   String // morning | midday | evening | off
+  rawKey String?
+
+  @@index([day, slot, jid])
+}
+
+model Xceler8Prompt {
+  day      String
+  slot     String
+  text     String
+  queuedAt DateTime @default(now())
+  status   String   @default("queued") // queued | sent | skipped
+
+  @@id([day, slot])
+}
+
+// One review per mentee, day and slot; redone when new messages arrive. JSON in text columns.
+model Xceler8Review {
+  id         Int      @id @default(autoincrement())
+  jid        String
+  day        String
+  slot       String
+  msgHash    String
+  createdAt  DateTime @default(now())
+  status     String? // on_track | at_risk | blocked | no_update
+  items      String?
+  planStatus String?
+  dropped    String?
+  error      String?
+
+  @@index([jid, day, slot])
+}
+
+model Xceler8Draft {
+  id         Int       @id @default(autoincrement())
+  reviewId   Int?
+  jid        String
+  day        String
+  slot       String
+  text       String
+  facts      String?
+  problems   String?
+  status     String // pending | blocked | queued | posted | discarded | superseded | failed
+  quoteMsgId Int?
+  createdAt  DateTime  @default(now())
+  finalText  String?
+  postedAt   DateTime?
+
+  @@index([status])
+}
+
+model Xceler8Goal {
+  id        Int      @id @default(autoincrement())
+  startupId String
+  text      String
+  due       String?
+  source    String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Xceler8Outbox {
+  id          Int      @id @default(autoincrement())
+  text        String
+  mentions    String?
+  toJid       String?
+  quotedMsgId Int?
+  draftId     Int?
+  promptKey   String?
+  createdAt   DateTime @default(now())
+  attempts    Int      @default(0)
+  lastError   String?
+}

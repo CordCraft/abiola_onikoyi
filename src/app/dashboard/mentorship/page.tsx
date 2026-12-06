@@ -266,6 +266,12 @@ export default async function MentorshipAdminPage({
             Sessions & resources
           </Link>
           <Link
+            href="/dashboard/mentorship/xceler8"
+            className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100"
+          >
+            NASENI Xceler8
+          </Link>
+          <Link
             href={`/dashboard/mentorship/new${selected && !clock?.closed ? `?cohort=${selected.id}` : ""}`}
             className="rounded-full bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-zinc-700"
           >
