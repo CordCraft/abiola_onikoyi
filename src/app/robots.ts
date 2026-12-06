@@ -17,6 +17,7 @@ const PRIVATE = [
   "/mentorship/login",
   "/mentorship/application",
   "/mentorship/logout",
+  "/ai-coach/booking/",
 ];
 
 const AI_AGENTS = [

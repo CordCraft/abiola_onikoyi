@@ -39,6 +39,9 @@ export default async function DashboardLayout({
               <Link href="/dashboard/mentorship" className="hover:text-zinc-900">
                 Mentorship
               </Link>
+              <Link href="/dashboard/coaching" className="hover:text-zinc-900">
+                Coaching
+              </Link>
               <Link href="/dashboard/invoices" className="hover:text-zinc-900">
                 Invoices
               </Link>

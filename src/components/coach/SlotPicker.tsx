@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { COACHING, bookingHref } from "@/content/coaching";
+import { COACHING, SLOT_STORAGE_KEY } from "@/content/coaching";
 
 // Office hours are fixed in Riyadh time (UTC+3 all year, no daylight saving),
 // so every slot maps to a fixed UTC hour. The server renders Riyadh times; once
@@ -11,7 +11,7 @@ import { COACHING, bookingHref } from "@/content/coaching";
 const RIYADH_OFFSET = 3;
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-type Slot = { utc: Date; riyadhLabel: string; riyadhDate: string };
+type Slot = { utc: Date; riyadhLabel: string };
 
 function nextSlots(from: Date, count: number): Slot[] {
   const out: Slot[] = [];
@@ -23,7 +23,7 @@ function nextSlots(from: Date, count: number): Slot[] {
     for (const h of COACHING.availability.startHours) {
       const utc = new Date(day.getTime() + (h - RIYADH_OFFSET) * 3600_000);
       if (utc.getTime() - from.getTime() < 12 * 3600_000) continue; // 12h notice
-      out.push({ utc, riyadhLabel: `${DAY_NAMES[day.getUTCDay()]} ${h}:00`, riyadhDate: day.toISOString().slice(0, 10) });
+      out.push({ utc, riyadhLabel: `${DAY_NAMES[day.getUTCDay()]} ${h}:00`, });
       if (out.length >= count) break;
     }
   }
@@ -141,19 +141,22 @@ export function SlotPicker() {
         <p className="max-w-md text-sm ed-mute">
           {chosen ? (
             <>
-              Holding <span className="text-[var(--ed-ink)]">{chosenText}</span>.
+              You picked <span className="text-[var(--ed-ink)]">{chosenText}</span>.
             </>
           ) : (
-            "Pick a slot, then book it. Thursdays and Fridays are off."
+            "Pick a slot, pay, then send your proof. Thursdays and Fridays are off."
           )}
         </p>
         <a
-          href={bookingHref(chosen ? chosenText : null, chosen?.riyadhDate)}
-          target={COACHING.booking.primary ? "_blank" : undefined}
-          rel="noopener noreferrer"
+          href="#pay"
+          onClick={() => {
+            if (chosen) sessionStorage.setItem(SLOT_STORAGE_KEY, chosenText);
+            else sessionStorage.removeItem(SLOT_STORAGE_KEY);
+            window.dispatchEvent(new Event("coach-slot"));
+          }}
           className="ed-btn shrink-0 justify-center"
         >
-          {chosen ? "Book this slot" : "Book a session"} <span className="ed-arrow">→</span>
+          {chosen ? "Pay for this slot" : "Pay to book"} <span className="ed-arrow">→</span>
         </a>
       </div>
     </div>

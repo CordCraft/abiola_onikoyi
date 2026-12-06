@@ -7,8 +7,9 @@ import { TypeLine } from "@/components/coach/TypeLine";
 import { BuildIndex } from "@/components/coach/BuildIndex";
 import { SlotPicker } from "@/components/coach/SlotPicker";
 import { CopyText } from "@/components/coach/CopyText";
+import { ProofForm } from "@/components/coach/ProofForm";
 import { BUILDS, BUILD_TOTALS, JOURNEY, MILLION } from "@/content/builds";
-import { COACHING, COACHING_FAQ, bookingHref, bookingMailto } from "@/content/coaching";
+import { COACHING, COACHING_FAQ } from "@/content/coaching";
 import { JsonLd, PERSON_ID, SITE_URL } from "@/lib/seo";
 
 // Design notes (editorial system, see .ed in globals.css):
@@ -211,7 +212,7 @@ export default function AiCoachPage() {
   const progress = MILLION.revenueToDateUsd != null
     ? Math.max(0.6, (MILLION.revenueToDateUsd / MILLION.goalUsd) * 100)
     : (reached / MILLION.milestones.length) * 100;
-  const bookExternal = Boolean(COACHING.booking.primary);
+  const rails = COACHING.payments.filter((p) => p.href || p.payTo);
 
   return (
     <div className={`ed ${serif.variable} flex min-h-screen flex-col`}>
@@ -409,29 +410,30 @@ export default function AiCoachPage() {
 
             <div>
               <SlotPicker />
-              <p className="mt-8 text-sm ed-mute">
-                Rather pick another way?{" "}
-                {COACHING.booking.options.filter((o) => o.href && o.href !== COACHING.booking.primary).map((o) => (
-                  <a key={o.label} href={o.href} target="_blank" rel="noopener noreferrer" className="mr-4 text-[var(--ed-ink)]">
-                    <span className="ed-link">{o.label} ↗</span>
-                  </a>
+              <ol className="mt-10 grid border-t ed-rule sm:grid-cols-3">
+                {[
+                  ["1", "Pick a time", "Choose an evening above, in your own time zone."],
+                  ["2", "Pay and send proof", "Pay any way below, then upload the receipt."],
+                  ["3", "Get your booking link", "Once I confirm the payment, you book the slot on Calendly or Google Calendar."],
+                ].map(([n, t, d], i) => (
+                  <li key={n} className={`border-b ed-rule py-5 ${i > 0 ? "sm:border-l sm:pl-6" : ""} ${i < 2 ? "sm:pr-6" : ""}`}>
+                    <p className="font-mono text-xs ed-signal">{n}</p>
+                    <p className="mt-2">{t}</p>
+                    <p className="mt-1 text-sm leading-relaxed ed-mute">{d}</p>
+                  </li>
                 ))}
-                <a href={bookingMailto(null)} className="text-[var(--ed-ink)]">
-                  <span className="ed-link">Email me two times that suit you</span>
-                </a>
-                .
-              </p>
+              </ol>
             </div>
           </Reveal>
         </section>
 
         {/* --------------------------------------------------------- Pay */}
-        <section id="pay" className="mx-auto max-w-6xl px-6 py-24">
+        <section id="pay" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-24">
           <Head n="06" label="Pay">
-            Pay from anywhere, <em className="ed-mute">in your currency.</em>
+            Pay from anywhere, <em className="ed-mute">then send the proof.</em>
           </Head>
           <Reveal className="mt-16 border-t ed-rule md:ml-[25%] md:pl-10" stagger={0.04}>
-            {COACHING.payments.map((p) => (
+            {rails.map((p) => (
               <div key={p.id} className="grid gap-3 border-b ed-rule py-6 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
                 <div>
                   <div className="flex flex-wrap items-baseline gap-x-4">
@@ -447,14 +449,27 @@ export default function AiCoachPage() {
                     <a href={p.href} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold">
                       <span className="ed-link">Pay now ↗</span>
                     </a>
-                  ) : p.payTo ? (
-                    <CopyText text={p.payTo} />
                   ) : (
-                    <span className="font-mono text-[11px] uppercase tracking-wider ed-dim">Sent with your booking</span>
+                    p.payTo && <CopyText text={p.payTo} />
                   )}
                 </div>
               </div>
             ))}
+          </Reveal>
+
+          <div id="proof" className="scroll-mt-24" />
+          <Reveal className="mt-20 md:ml-[25%] md:pl-10">
+            <p className="ed-label">Paid? Send the proof</p>
+            <h3 className="ed-serif mt-3 text-4xl leading-tight sm:text-5xl">
+              Upload your receipt, <em className="ed-mute">get your booking link.</em>
+            </h3>
+            <p className="mt-4 max-w-xl text-sm leading-relaxed ed-mute">
+              Slots open only after payment is confirmed. I check every proof myself and e-mail you a private link to
+              book on Calendly or Google Calendar.
+            </p>
+            <div className="mt-10">
+              <ProofForm />
+            </div>
           </Reveal>
         </section>
 
@@ -482,12 +497,7 @@ export default function AiCoachPage() {
             <h2 className="ed-serif text-[3.2rem] leading-[0.95] sm:text-[6.5rem]">
               Bring a goal. <em className="ed-mute">Leave with it working.</em>
             </h2>
-            <a
-              href={bookExternal ? bookingHref(null) : "#book"}
-              target={bookExternal ? "_blank" : undefined}
-              rel="noopener noreferrer"
-              className="ed-btn mt-12"
-            >
+            <a href="#book" className="ed-btn mt-12">
               Book an hour · {fmtUsd(COACHING.price.amount)} <span className="ed-arrow">→</span>
             </a>
           </Reveal>

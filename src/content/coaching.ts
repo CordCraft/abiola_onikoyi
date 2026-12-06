@@ -1,9 +1,8 @@
 // ---------------------------------------------------------------------------
-// AI coaching offer: price, hours, booking and payment options.
-// Edit this one file to change anything on /ai-coach. A booking or payment
-// option with an empty link is still shown, but as "sent with your booking
-// confirmation" instead of a pay-now button, so nothing on the page is ever a
-// dead link. Paste the link in and it becomes a one-click button.
+// AI coaching offer: price, hours and payment options. Booking is gated:
+// pay, upload proof, Abiola approves, then the client gets a private booking
+// page. A payment rail with an empty link and no payTo is shown as "details
+// on request" so nothing on the page is ever a dead link.
 // House style: no em dashes anywhere in site copy.
 // ---------------------------------------------------------------------------
 
@@ -21,8 +20,6 @@ export type PayRail = {
   note: string;
 };
 
-export type BookingOption = { label: string; href: string; note: string };
-
 export const COACHING = {
   price: { amount: 100, currency: "USD", unit: "hour" },
   sessionMinutes: 60,
@@ -37,22 +34,10 @@ export const COACHING = {
     endHour: 22,
   },
 
-  booking: {
-    /** The main "Book" button. Calendly or a Google Calendar booking page. */
-    primary: "https://calendly.com/abiolaonikoyi/ai-coaching-session-1-hour",
-    options: [
-      {
-        label: "Google Calendar",
-        href: "",
-        note: "Pick a slot on my Google booking page; the Meet link is created for you.",
-      },
-      {
-        label: "Calendly",
-        href: "https://calendly.com/abiolaonikoyi/ai-coaching-session-1-hour",
-        note: "Prefer Calendly? Same hours, same price.",
-      },
-    ] as BookingOption[],
-  },
+  // Booking pages (Calendly, Google Calendar) are never public: they live in
+  // the COACHING_CALENDLY_URL / COACHING_GOOGLE_URL env vars and are shown
+  // only on a client's private booking page after their payment proof is
+  // approved (src/lib/coaching). This repo is public, so never paste them here.
 
   payments: [
     {
@@ -108,30 +93,8 @@ export const COACHING = {
   ] as PayRail[],
 };
 
-/** Mail fallback used until a booking link exists, or as a backup. */
-export function bookingMailto(slotText: string | null) {
-  const subject = "AI coaching session request";
-  const body = [
-    "Hi Abiola,",
-    "",
-    "I'd like to book a one-hour AI coaching session (USD 100).",
-    slotText ? `Preferred slot: ${slotText}` : "Preferred slot: (tell me what works)",
-    "",
-    "What I want to achieve with AI:",
-    "",
-    "How I'd like to pay (PayPal, card, Paystack, Wise, Interac or crypto):",
-    "",
-  ].join("\n");
-  return `mailto:${COACH_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
-
-/** riyadhDate (YYYY-MM-DD) opens the Calendly page on that day. */
-export function bookingHref(slotText: string | null, riyadhDate?: string) {
-  const primary = COACHING.booking.primary;
-  if (!primary) return bookingMailto(slotText);
-  if (!riyadhDate) return primary;
-  return `${primary}?month=${riyadhDate.slice(0, 7)}&date=${riyadhDate}`;
-}
+/** The chosen slot travels from the slot picker to the proof form. */
+export const SLOT_STORAGE_KEY = "coach-slot";
 
 export const COACHING_FAQ: { q: string; a: string }[] = [
   {
@@ -149,6 +112,10 @@ export const COACHING_FAQ: { q: string; a: string }[] = [
   {
     q: "How much does it cost?",
     a: "USD 100 for a one-hour session. You can pay by PayPal, card (Stripe), Paystack in naira, Wise bank transfer, Interac e-Transfer in Canada, or crypto (USDT on Ethereum, ERC20).",
+  },
+  {
+    q: "How do I book a session?",
+    a: "Pick a time that suits you, pay through any of the options on the page, then upload your proof of payment with your name and e-mail. Abiola checks the payment, usually within a few hours, and e-mails you a private link to book your slot on Calendly or Google Calendar. Slots can only be booked after payment is confirmed.",
   },
   {
     q: "When are you available?",
