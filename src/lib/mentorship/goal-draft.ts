@@ -10,7 +10,7 @@ import { benchmarkBlock } from "@/lib/mentorship/achievements";
 // falls back to sensible templates when the API key is absent or the call
 // fails, so signup never blocks on the model.
 
-const MODEL = "claude-opus-4-8";
+const MODEL = "claude-sonnet-5-5";
 
 type DraftGoal = {
   title: string;
@@ -67,7 +67,8 @@ async function generateWithClaude(
   const response = await client.messages.create(
     {
       model: MODEL,
-      max_tokens: 1200,
+      max_tokens: 2500,
+      output_config: { effort: "low" },
       system:
         "You are helping a senior petroleum engineer (17+ years, Shell and Saudi Aramco) mentor Nigerian chemical engineering students through a three-month programme (month 1: discovery and direction, month 2: build and exposure, month 3: deliver and launch). Given a mentee's self-reported profile, draft exactly 3 personal, specific, achievable goals, one per programme month. Write titles under 60 characters in plain language. Each detail is 1 to 3 sentences describing what done looks like, grounded in the mentee's own story and aspirations. Do not use em dashes anywhere. Respond with ONLY a JSON array of objects with keys: title, detail, targetMonth (1, 2 or 3).",
       messages: [

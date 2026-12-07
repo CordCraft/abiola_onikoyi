@@ -9,7 +9,7 @@ import { profile } from "@/content/profile";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-sonnet-5-5"; // half the price of Opus; plenty for a summary
 
 // Generates the morning briefing with Claude and delivers it to every
 // subscribed device via Web Push. Triggered by the Netlify scheduled function.
@@ -91,6 +91,7 @@ export async function POST(req: Request) {
       model: MODEL,
       max_tokens: 4000,
       thinking: { type: "adaptive" },
+      output_config: { effort: "medium" },
       system: `You are Jarvis, ${profile.name}'s chief of staff. Write today's morning briefing from the workspace snapshot below. Rules: 3 to 6 short lines, most important first. Cover: today's meetings if any, anything overdue or due soon, stalled projects that need a push, and the single highest-leverage action for today. Plain text only, no markdown, no preamble, no sign-off, no em dashes. If there is genuinely nothing actionable, say so in one line.\n\n${extras}\n\n${context}`,
       messages: [{ role: "user", content: "Write today's briefing." }],
     });

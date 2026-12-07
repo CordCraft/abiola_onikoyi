@@ -34,7 +34,7 @@ import {
 // checkpoint with evidence, month 1 = foundations, month 2 = build and ship
 // the capstone, month 3 = applications and launch.
 
-const MODEL = "claude-opus-4-8";
+const MODEL = "claude-sonnet-5-5";
 
 export type Blueprint = {
   track: string;
@@ -98,7 +98,8 @@ async function blueprintWithClaude(
   const response = await client.messages.create(
     {
       model: MODEL,
-      max_tokens: 2500,
+      max_tokens: 5000,
+      output_config: { effort: "low" },
       system: [
         "You design personalised 13-week (91-day) mentorship programmes for Nigerian chemical engineering students, on behalf of their mentor, a senior petroleum engineer (17+ years, Shell and Saudi Aramco).",
         "Programme shape: month 1 (weeks 1-4) foundations and direction; month 2 (weeks 5-9) design, build, and publicly ship ONE capstone project chosen from the mentee's own goals; month 3 (weeks 10-13) CV, LinkedIn, personal statement, applications, interviews, and a final showcase.",
@@ -307,7 +308,8 @@ async function weekWithClaude(
   const response = await client.messages.create(
     {
       model: MODEL,
-      max_tokens: 4000,
+      max_tokens: 8000,
+      output_config: { effort: "low" },
       system: [
         "You write one week (7 days, Saturday through Friday) of daily micro-tasks for a personalised mentorship programme. The mentor is a senior petroleum engineer; mentees are Nigerian chemical engineering students.",
         "Rhythm rules: Saturday is the heavy block (60-90 min main task), Sunday medium (45-60), Monday to Thursday are short reps (25-40 min) that a busy student can honestly finish, Friday holds a 25-40 min from-memory checkpoint self-test that proves the week stuck (closed book, build or write from scratch, compare) and MUST have an evidenceHint.",
