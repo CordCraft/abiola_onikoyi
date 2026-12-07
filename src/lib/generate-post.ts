@@ -46,7 +46,7 @@ const FEEDS = [
   { name: "Offshore Technology", url: "https://www.offshore-technology.com/feed/" },
 ];
 
-const MODEL = "claude-opus-4-8";
+const MODEL = "claude-sonnet-5-5";
 
 type GeneratedFields = {
   title: string;
@@ -127,7 +127,8 @@ async function generateFields(
   const client = getClient();
   const response = await client.messages.create({
     model: MODEL,
-    max_tokens: 2000,
+    max_tokens: 4000,
+    output_config: { effort: "low" },
     system,
     messages: [{ role: "user", content: prompt }],
   });

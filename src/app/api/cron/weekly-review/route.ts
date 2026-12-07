@@ -8,7 +8,7 @@ import { profile } from "@/content/profile";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-sonnet-5-5"; // half the price of Opus; plenty for a summary
 
 // Sunday-evening review ritual: Jarvis reflects on the week and opens a chat
 // thread with the review plus three planning questions, then pushes a link.
@@ -66,6 +66,7 @@ export async function POST(req: Request) {
       model: MODEL,
       max_tokens: 4000,
       thinking: { type: "adaptive" },
+      output_config: { effort: "medium" },
       system: `You are Jarvis, ${profile.name}'s chief of staff, opening the Sunday weekly review. Using the week's activity and the live snapshot, write: (1) a short reflection on the week, 4-6 lines: what moved, what stalled, what was decided; (2) one line on goal progress, calling out any goal with no open milestone or overdue milestones and suggesting the next milestone; (3) exactly three sharp questions to plan next week, each on its own line starting "Q1:", "Q2:", "Q3:". Conversational, plain text, no markdown headings, no em dashes.\n\n## This week's activity\n${weekSummary}\n\n${context}`,
       messages: [{ role: "user", content: "Open my weekly review." }],
     });

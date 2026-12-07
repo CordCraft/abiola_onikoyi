@@ -408,7 +408,7 @@ export async function proposeTidy(): Promise<TidyProposal> {
 
   const client = new Anthropic();
   const res = await client.messages.create({
-    model: "claude-opus-5-5",
+    model: "claude-sonnet-5-5",
     max_tokens: 16000,
     system: `You tidy the owner's to-do list. Today is ${now.toISOString().slice(0, 10)}. He wants only what truly still needs him left open.
 Close an item when: the messages or activity show it was done or answered (by him or a co-host such as Najeeb), its moment has passed (a guest reply for a stay that is over, a check-in that already happened, a dated errand days ago), or it is routine operations noise that a co-host handles. Give a short plain reason for each ("Guest checked out on 12 Nov", "You sent the comments on 14 Nov").
@@ -421,7 +421,7 @@ Use refs exactly as given. Never use em dashes. summary: one sentence on what is
         content: `OPEN ITEMS (${items.length}):\n${list}\n\nRECENT MESSAGES (newest first):\n${msgs || "(none)"}\n\nRECENT WORK ACTIVITY:\n${acts || "(none)"}`,
       },
     ],
-    output_config: { effort: "high", format: { type: "json_schema", schema: TIDY_SCHEMA } },
+    output_config: { effort: "medium", format: { type: "json_schema", schema: TIDY_SCHEMA } },
   } as Anthropic.MessageCreateParamsNonStreaming);
   const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
   const out = JSON.parse(text) as { close: { ref: string; reason: string }[]; merge: { keep: string; duplicates: string[] }[]; summary: string };

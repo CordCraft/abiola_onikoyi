@@ -23,7 +23,7 @@ export const config = {
     timeoutMs: Number(env.LOCAL_LLM_TIMEOUT_MS || 150000),
     gateTimeoutMs: Number(env.LOCAL_LLM_GATE_TIMEOUT_MS || 90000),
   },
-  plannerModel: env.PLANNER_MODEL || 'claude-opus-5-5',
+  plannerModel: env.PLANNER_MODEL || 'claude-sonnet-5-5',
   siteUrl: (env.SITE_URL || 'https://abiolaonikoyi.com').replace(/\/$/, ''),
   vapidPublic: env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || env.VAPID_PUBLIC_KEY || '',
   vapidPrivate: env.VAPID_PRIVATE_KEY || '',

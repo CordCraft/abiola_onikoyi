@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 // One place for the Songs calls to Claude: Opus 5.5 with server-side refusal
 // fallbacks, pause_turn handling for web search, and tolerant JSON parsing.
 
-export const SONG_MODEL = "claude-opus-5-5";
+export const SONG_MODEL = "claude-sonnet-5-5";
 
 let cached: Anthropic | null = null;
 function client(): Anthropic {

@@ -8,7 +8,7 @@ The always-on half of Jarvis, deployed to Railway (root directory `services/list
 - `executor.js` + `jobs.js`: the `JarvisJob` queue shared with the site (push buttons, signal cards, chat tools insert jobs).
 - `calendar.js`: Outlook for work, Google for personal (`calendar_routing` setting overrides).
 - `push.js`: Web Push with quiet hours, family time, hourly and daily caps; held items retry later.
-- `planner.js`: morning plan (`claude-opus-5-5`), stop-work push, nightly rhythm learning, housekeeping (inbound kept 120 days).
+- `planner.js`: morning plan (`claude-sonnet-5-5`), stop-work push, nightly rhythm learning, housekeeping (inbound kept 120 days).
 
 Tables are the site's Prisma models (`JarvisConnection`, `JarvisInbound`, `JarvisSignal`, `JarvisJob`, `JarvisPerson`, ...); `src/ddl.sql` creates them if missing. Inserts always set `updatedAt` explicitly so a later `prisma db push` (which drops the DB default) cannot break them.
 

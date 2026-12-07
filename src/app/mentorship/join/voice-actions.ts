@@ -7,7 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
 // are capped and throttled per instance. Always returns usable text; on any
 // failure the original comes back unchanged.
 
-const MODEL = "claude-opus-4-8";
+const MODEL = "claude-haiku-5-5";
 const MAX_CHARS = 4000;
 
 // Per-instance throttle: generous for real mentees, a wall for abuse.
@@ -34,7 +34,8 @@ export async function polishText(raw: string): Promise<{ text: string }> {
     const response = await client.messages.create(
       {
         model: MODEL,
-        max_tokens: 1400,
+        max_tokens: 2500,
+        output_config: { effort: "low" },
         system:
           "You clean up text dictated by a Nigerian engineering student. Fix grammar, punctuation, capitalization, and sentence boundaries. Remove filler words, false starts, and repeated words. Keep the speaker's meaning, first-person voice, and natural tone; keep every fact and detail. Do not add new content, do not summarize, do not shorten meaningfully. Do not use em dashes. Respond with ONLY the cleaned text, nothing else.",
         messages: [{ role: "user", content: text }],

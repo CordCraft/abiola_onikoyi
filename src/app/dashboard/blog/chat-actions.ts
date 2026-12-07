@@ -55,8 +55,9 @@ Respond with ONLY a JSON object (no code fences, no text outside it):
 
   try {
     const response = await client.messages.create({
-      model: "claude-opus-4-8",
-      max_tokens: 3500,
+      model: "claude-sonnet-5-5",
+      max_tokens: 6000,
+      output_config: { effort: "low" },
       // The draft sits in the system prompt and is resent every turn of the editing chat: cache it.
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: withHistoryCache(messages),
