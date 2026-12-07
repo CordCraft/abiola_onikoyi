@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { verifySession } from "@/lib/dal";
 import { listRequests, type CoachingRequest } from "@/lib/coaching/store";
 import { approvalEmail, bookingLinks, bookingPageUrl, mailto } from "@/lib/coaching/notify";
+import { listLeads, listStats, type StatRow } from "@/lib/coaching/growth";
 import { approveRequest, declineRequest, removeRequest, resendApproval } from "./actions";
 
 export const metadata: Metadata = { title: "AI coaching payments" };
@@ -27,7 +28,7 @@ const badge: Record<CoachingRequest["status"], string> = {
 
 export default async function CoachingAdminPage() {
   await verifySession();
-  const rows = await listRequests();
+  const [rows, leads, stats] = await Promise.all([listRequests(), listLeads(), listStats(14)]);
   const pending = rows.filter((r) => r.status === "pending").length;
   const links = bookingLinks();
 
@@ -36,7 +37,7 @@ export default async function CoachingAdminPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">AI coaching payments</h1>
         <p className="mt-1 text-sm text-zinc-600">
-          Clients upload proof on /ai-coach. Check the money arrived (PayPal, Paystack, Wise, Interac or the USDT
+          Clients upload proof on /ai-coach. Check the money arrived (Stripe, PayPal, Paystack, Wise, Interac or the USDT
           wallet), then approve: they get an e-mail from your Gmail with their private booking page.{" "}
           {pending > 0 ? <strong>{pending} waiting.</strong> : "Nothing waiting."}
         </p>
@@ -156,6 +157,109 @@ export default async function CoachingAdminPage() {
           </article>
         );
       })}
+
+      <Funnel stats={stats} />
+
+      <section id="leads" className="scroll-mt-24 rounded-lg border border-zinc-200 bg-white p-5">
+        <h2 className="text-lg font-semibold text-zinc-900">The list ({leads.total})</h2>
+        <p className="mt-1 text-sm text-zinc-600">
+          People who left an e-mail on /ai-coach instead of paying. They were promised your weekly prompts and setups and
+          first pick of new slots.
+        </p>
+        {leads.rows.length === 0 ? (
+          <p className="mt-4 text-sm text-zinc-500">Nobody yet.</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase text-zinc-500">
+                <tr>
+                  <th className="py-2 pr-4">When</th>
+                  <th className="py-2 pr-4">E-mail</th>
+                  <th className="py-2 pr-4">Role</th>
+                  <th className="py-2 pr-4">Country</th>
+                  <th className="py-2 pr-4">Source</th>
+                  <th className="py-2">Wants AI for</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 text-zinc-800">
+                {leads.rows.map((l) => (
+                  <tr key={l.id}>
+                    <td className="whitespace-nowrap py-2 pr-4 text-zinc-500">{when(l.createdAt)}</td>
+                    <td className="py-2 pr-4">{l.email}</td>
+                    <td className="py-2 pr-4">{l.role ?? ""}</td>
+                    <td className="py-2 pr-4">{l.country ?? ""}</td>
+                    <td className="py-2 pr-4">{[l.source, l.campaign].filter(Boolean).join(" / ")}</td>
+                    <td className="py-2">{l.goal ?? ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
+  );
+}
+
+const STEPS: [string, string][] = [
+  ["view", "Views"],
+  ["book_click", "Book clicks"],
+  ["pay_click", "Pay clicks"],
+  ["proof_sent", "Receipts"],
+  ["lead", "Leads"],
+];
+
+/** Last 14 days of /ai-coach events, by source and by country. */
+function Funnel({ stats }: { stats: StatRow[] }) {
+  const sum = (rows: StatRow[], event: string) => rows.filter((r) => r.event === event).reduce((a, r) => a + r.n, 0);
+  const groups = (key: "source" | "country") => {
+    const m = new Map<string, StatRow[]>();
+    for (const r of stats) m.set(r[key] || "unknown", [...(m.get(r[key] || "unknown") ?? []), r]);
+    return [...m.entries()].sort((a, b) => sum(b[1], "view") - sum(a[1], "view")).slice(0, 15);
+  };
+  const table = (key: "source" | "country", title: string) => (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="text-xs uppercase text-zinc-500">
+          <tr>
+            <th className="py-2 pr-4">{title}</th>
+            {STEPS.map(([, l]) => (
+              <th key={l} className="py-2 pr-4 text-right">
+                {l}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-zinc-100 text-zinc-800">
+          {groups(key).map(([k, rows]) => (
+            <tr key={k}>
+              <td className="py-2 pr-4">{k}</td>
+              {STEPS.map(([e]) => (
+                <td key={e} className="py-2 pr-4 text-right tabular-nums">
+                  {sum(rows, e).toLocaleString("en-US")}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+  return (
+    <section className="rounded-lg border border-zinc-200 bg-white p-5">
+      <h2 className="text-lg font-semibold text-zinc-900">Traffic, last 14 days</h2>
+      <p className="mt-1 text-sm text-zinc-600">
+        {STEPS.map(([e, l]) => `${l}: ${sum(stats, e).toLocaleString("en-US")}`).join(" · ")}. Tag every link you post
+        with ?utm_source=linkedin (or x, newsletter-name...) and ?utm_campaign=..., so each row here is a channel.
+      </p>
+      {stats.length === 0 ? (
+        <p className="mt-4 text-sm text-zinc-500">No visits counted yet.</p>
+      ) : (
+        <div className="mt-4 grid gap-6">
+          {table("source", "Source")}
+          {table("country", "Country")}
+        </div>
+      )}
+    </section>
   );
 }

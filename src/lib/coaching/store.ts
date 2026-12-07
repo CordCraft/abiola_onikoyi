@@ -131,15 +131,20 @@ export async function listRequests(limit = 100): Promise<CoachingRequest[]> {
   );
 }
 
-/** Counts recent submissions from one e-mail, to stop a form being flooded. */
-export async function recentCount(email: string, minutes: number): Promise<number> {
+/** Counts recent submissions from one e-mail (or from everyone when null), to stop a form being flooded. */
+export async function recentCount(email: string | null, minutes: number): Promise<number> {
   await ensureCoachingTables();
   const since = new Date(Date.now() - minutes * 60_000);
-  const rows = await prisma.$queryRawUnsafe<{ n: bigint | number }[]>(
-    `SELECT COUNT(*) AS n FROM "CoachingRequest" WHERE lower("email") = lower($1) AND "createdAt" > $2`,
-    email,
-    since,
-  );
+  const rows = email
+    ? await prisma.$queryRawUnsafe<{ n: bigint | number }[]>(
+        `SELECT COUNT(*) AS n FROM "CoachingRequest" WHERE lower("email") = lower($1) AND "createdAt" > $2`,
+        email,
+        since,
+      )
+    : await prisma.$queryRawUnsafe<{ n: bigint | number }[]>(
+        `SELECT COUNT(*) AS n FROM "CoachingRequest" WHERE "createdAt" > $1`,
+        since,
+      );
   return Number(rows[0]?.n ?? 0);
 }
 

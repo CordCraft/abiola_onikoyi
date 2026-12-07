@@ -160,7 +160,7 @@ async function generateFields(
   };
 }
 
-const VOICE = `You are writing in the first person as ${profile.name}, a petroleum engineer at Saudi Aramco (ex-Shell) and inventor on five US patents. Voice: knowledgeable, measured, practical, forward-looking on sustainable energy. Avoid hype and buzzwords, and avoid generic industry-report throat-clearing ("in today's rapidly evolving landscape", "it is crucial to note", "as we look to the future"). Do not use em dashes.
+const VOICE = `You are writing in the first person as ${profile.name}, a petroleum engineer at Saudi Aramco (ex-Shell) and inventor on five US patent filings (2 issued, 3 pending). Voice: knowledgeable, measured, practical, forward-looking on sustainable energy. Avoid hype and buzzwords, and avoid generic industry-report throat-clearing ("in today's rapidly evolving landscape", "it is crucial to note", "as we look to the future"). Do not use em dashes.
 
 Ground the post in one real, specific, concrete detail from my work, not a vague appeal to "17 years of experience." Explain a mechanism, a number, a failure mode, a decision, or a technique the way you would to a colleague who already knows the basics. A reader who works in the field should learn something they didn't already know, or see a familiar problem from a sharper angle.
 

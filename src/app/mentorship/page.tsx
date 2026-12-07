@@ -76,7 +76,7 @@ const OUTCOMES = [
 
 const HERO_STATS = [
   { value: "17+", label: "years in energy" },
-  { value: "5", label: "US patents" },
+  { value: "5", label: "US patent filings" },
   { value: "3", label: "month journey" },
   { value: "4×", label: "touchpoints monthly" },
 ];
@@ -431,7 +431,7 @@ export default async function MentorshipPage() {
                   <p className="mt-1 font-medium text-accent">{profile.headline}</p>
                   <p className="mt-4 max-w-xl leading-relaxed text-zinc-400">
                     Petroleum engineer with 17+ years across Shell and Saudi
-                    Aramco, five US patents, and a passion for raising the next
+                    Aramco, five US patent filings (2 issued, 3 pending), and a passion for raising the next
                     generation of Nigerian engineers. This programme is my
                     commitment to the NSChE UNILAG chapter: real guidance,
                     structured accountability, and doors opened.

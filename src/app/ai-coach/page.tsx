@@ -8,8 +8,10 @@ import { BuildIndex } from "@/components/coach/BuildIndex";
 import { SlotPicker } from "@/components/coach/SlotPicker";
 import { CopyText } from "@/components/coach/CopyText";
 import { ProofForm } from "@/components/coach/ProofForm";
+import { LeadForm } from "@/components/coach/LeadForm";
+import { CoachTracker } from "@/components/coach/CoachTracker";
 import { BUILDS, BUILD_TOTALS, JOURNEY, MILLION } from "@/content/builds";
-import { COACHING, COACHING_FAQ } from "@/content/coaching";
+import { COACHING, COACHING_FAQ, type PayRail } from "@/content/coaching";
 import { JsonLd, PERSON_ID, SITE_URL } from "@/lib/seo";
 
 // Design notes (editorial system, see .ed in globals.css):
@@ -59,17 +61,17 @@ export const metadata: Metadata = {
       "16 products shipped with Claude in six months, three of them making money. Book a one-hour, hands-on AI coaching session for USD 100.",
     url: PAGE,
     type: "website",
-    images: [{ url: "/photo.jpg", alt: "Abiola Onikoyi, AI coach" }],
+    // Image: ./opengraph-image.tsx (1200 x 630 card) overrides the site default.
   },
   twitter: {
     card: "summary_large_image",
     title: "AI coaching with Abiola Onikoyi",
     description: "16 products shipped with AI in six months. One hour, USD 100, hands-on.",
-    images: ["/photo.jpg"],
   },
 };
 
 const LIFE_AREAS: [string, string][] = [
+  ["Leading a team", "Board packs, weekly updates, hiring, and the reports nobody has time to write."],
   ["Business", "Find the idea, build the site, take payments, answer customers."],
   ["Career", "CVs, cover letters, interview practice, the move you keep postponing."],
   ["Money", "Budgets, paperwork, taxes, invoices, and where it all goes."],
@@ -91,6 +93,7 @@ const INCLUDED = [
   "A working result before we hang up",
   "Your prompts and next steps in writing",
   "Recording on request",
+  "Money back if the hour was not worth it",
 ];
 
 function fmtUsd(n: number) {
@@ -106,6 +109,45 @@ function Head({ n, label, children }: { n: string; label: string; children: Reac
       </p>
       <h2 className="ed-serif max-w-3xl text-4xl leading-[1.02] sm:text-6xl">{children}</h2>
     </Reveal>
+  );
+}
+
+/** One payment option. The primary rail (card) gets the filled button. */
+function PayRow({ p }: { p: PayRail }) {
+  return (
+    <div className="grid gap-3 border-b ed-rule py-6 last:border-b-0 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
+      <div>
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <h3 className="ed-serif text-3xl">{p.name}</h3>
+          <span className="font-mono text-[11px] ed-dim">{p.currencies}</span>
+          {p.primary && <span className="font-mono text-[11px] ed-signal">Recommended</span>}
+        </div>
+        <p className="mt-1 text-sm ed-mute">
+          {p.bestFor}. {p.note}
+        </p>
+      </div>
+      <div className="sm:text-right">
+        {p.href ? (
+          <a
+            href={p.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-track={`pay_click:${p.id}`}
+            className={p.primary ? "ed-btn" : "text-sm font-semibold"}
+          >
+            {p.primary ? (
+              <>
+                Pay {`USD ${COACHING.price.amount}`} by card <span className="ed-arrow">↗</span>
+              </>
+            ) : (
+              <span className="ed-link">Pay now ↗</span>
+            )}
+          </a>
+        ) : (
+          p.payTo && <CopyText text={p.payTo} />
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -212,11 +254,14 @@ export default function AiCoachPage() {
   const progress = MILLION.revenueToDateUsd != null
     ? Math.max(0.6, (MILLION.revenueToDateUsd / MILLION.goalUsd) * 100)
     : (reached / MILLION.milestones.length) * 100;
-  const rails = COACHING.payments.filter((p) => p.href || p.payTo);
+  const usable = COACHING.payments.filter((p) => p.href || p.payTo);
+  const rails = [...usable.filter((p) => p.primary), ...usable.filter((p) => !p.primary && !p.secondary)];
+  const otherRails = usable.filter((p) => p.secondary);
 
   return (
     <div className={`ed ${serif.variable} flex min-h-screen flex-col`}>
       <JsonLd data={ld} />
+      <CoachTracker />
       <Nav />
       <main className="flex-1 overflow-x-hidden">
         {/* -------------------------------------------------------- Hero */}
@@ -250,7 +295,7 @@ export default function AiCoachPage() {
                 </div>
               </div>
               <p className="mt-14 max-w-[15rem] text-xs leading-relaxed ed-mute">
-                Petroleum engineer at Saudi Aramco by day. Seventeen years in energy, five US patents.
+                Petroleum engineer at Saudi Aramco by day. Seventeen years in energy, five US patent filings (2 issued, 3 pending).
               </p>
             </Reveal>
 
@@ -262,7 +307,7 @@ export default function AiCoachPage() {
                 whatever you are chasing.</span>
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-                <a href="#book" className="ed-btn">
+                <a href="#book" className="ed-btn" data-track="book_click:hero">
                   Book an hour · {fmtUsd(COACHING.price.amount)} <span className="ed-arrow">→</span>
                 </a>
                 <a href="#work" className="text-sm"><span className="ed-link">See the work first</span></a>
@@ -404,7 +449,8 @@ export default function AiCoachPage() {
                 ))}
               </ul>
               <p className="mt-6 text-xs leading-relaxed ed-dim">
-                Free rescheduling up to 24 hours ahead. If I have to move it, you choose a new slot or a full refund.
+                If the hour was not worth USD 100 to you, say so within 7 days and I refund it in full. Free
+                rescheduling up to 24 hours ahead.
               </p>
             </div>
 
@@ -434,27 +480,21 @@ export default function AiCoachPage() {
           </Head>
           <Reveal className="mt-16 border-t ed-rule md:ml-[25%] md:pl-10" stagger={0.04}>
             {rails.map((p) => (
-              <div key={p.id} className="grid gap-3 border-b ed-rule py-6 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
-                <div>
-                  <div className="flex flex-wrap items-baseline gap-x-4">
-                    <h3 className="ed-serif text-3xl">{p.name}</h3>
-                    <span className="font-mono text-[11px] ed-dim">{p.currencies}</span>
-                  </div>
-                  <p className="mt-1 text-sm ed-mute">
-                    {p.bestFor}. {p.note}
-                  </p>
-                </div>
-                <div className="sm:text-right">
-                  {p.href ? (
-                    <a href={p.href} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold">
-                      <span className="ed-link">Pay now ↗</span>
-                    </a>
-                  ) : (
-                    p.payTo && <CopyText text={p.payTo} />
-                  )}
-                </div>
-              </div>
+              <PayRow key={p.id} p={p} />
             ))}
+            {otherRails.length > 0 && (
+              <details className="group border-b ed-rule py-6">
+                <summary className="flex cursor-pointer list-none items-baseline justify-between gap-6 text-sm ed-mute">
+                  Other ways to pay: {otherRails.map((p) => p.name).join(", ")}
+                  <span className="font-mono text-sm transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <div className="mt-2">
+                  {otherRails.map((p) => (
+                    <PayRow key={p.id} p={p} />
+                  ))}
+                </div>
+              </details>
+            )}
           </Reveal>
 
           <div id="proof" className="scroll-mt-24" />
@@ -473,9 +513,25 @@ export default function AiCoachPage() {
           </Reveal>
         </section>
 
+        {/* ------------------------------------------------------- Leads */}
+        <section id="list" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-24">
+          <Head n="07" label="Not today?">
+            Get the playbook, <em className="ed-mute">and first pick of January.</em>
+          </Head>
+          <Reveal className="mt-16 md:ml-[25%] md:pl-10">
+            <p className="max-w-xl text-sm leading-relaxed ed-mute">
+              Evenings fill up fast. Leave your e-mail and I will send the prompts and setups I use every week to run{" "}
+              {BUILD_TOTALS.products} products after work, and you hear about new session slots before anyone else.
+            </p>
+            <div className="mt-10">
+              <LeadForm />
+            </div>
+          </Reveal>
+        </section>
+
         {/* --------------------------------------------------------- FAQ */}
         <section id="faq" className="mx-auto max-w-6xl px-6 py-24">
-          <Head n="07" label="Questions">
+          <Head n="08" label="Questions">
             Asked often.
           </Head>
           <div className="mt-14 border-t ed-rule md:ml-[25%] md:pl-10">
@@ -497,7 +553,7 @@ export default function AiCoachPage() {
             <h2 className="ed-serif text-[3.2rem] leading-[0.95] sm:text-[6.5rem]">
               Bring a goal. <em className="ed-mute">Leave with it working.</em>
             </h2>
-            <a href="#book" className="ed-btn mt-12">
+            <a href="#book" className="ed-btn mt-12" data-track="book_click:close">
               Book an hour · {fmtUsd(COACHING.price.amount)} <span className="ed-arrow">→</span>
             </a>
           </Reveal>

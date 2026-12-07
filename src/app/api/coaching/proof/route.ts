@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { createRequest, recentCount } from "@/lib/coaching/store";
 import { notifyProofSubmitted } from "@/lib/coaching/notify";
 import { COACHING } from "@/content/coaching";
+import { bump, countryFrom, label } from "@/lib/coaching/growth";
 
 // Public: a client uploads proof of payment for an AI coaching session.
 // Lives under /api/* so the auth proxy leaves it alone. The file arrives as a
@@ -27,8 +28,11 @@ export async function POST(req: Request) {
     return Response.json({ error: "Could not read the form. Please try again." }, { status: 400 });
   }
 
-  // Honeypot: real people never fill the hidden "website" field.
-  if (clean(body.website, 200)) return Response.json({ ok: true, token: null });
+  // Honeypot: real people never fill the hidden "website" field, and nobody
+  // pays and attaches a receipt within three seconds of opening the form.
+  const elapsed = Number(body.elapsedMs);
+  if (clean(body.website, 200) || (Number.isFinite(elapsed) && elapsed < 3000))
+    return Response.json({ ok: true, token: null });
 
   const name = clean(body.name, 120);
   const email = clean(body.email, 200)?.toLowerCase() ?? null;
@@ -47,6 +51,8 @@ export async function POST(req: Request) {
     return Response.json({ error: "Please attach a photo, screenshot or PDF." }, { status: 400 });
 
   try {
+    if ((await recentCount(null, 60)) >= 40)
+      return Response.json({ error: "Too many uploads right now. Please try again in an hour, or e-mail your receipt." }, { status: 429 });
     if ((await recentCount(email, 60)) >= 5)
       return Response.json({ error: "You have sent several proofs already. Abiola will be in touch soon." }, { status: 429 });
 
@@ -62,7 +68,16 @@ export async function POST(req: Request) {
       proofType: proofData.slice(5, proofData.indexOf(";")),
     };
     const { id, token } = await createRequest(input);
-    after(() => notifyProofSubmitted({ id, name, email, channel, preferredSlot: input.preferredSlot }));
+    after(async () => {
+      await notifyProofSubmitted({ id, name, email, channel, preferredSlot: input.preferredSlot });
+      await bump({
+        event: "proof_sent",
+        detail: label(channel, 40),
+        source: label(body.source) || "direct",
+        campaign: label(body.campaign),
+        country: countryFrom(req),
+      }).catch((e) => console.error("coaching stat failed", e));
+    });
     return Response.json({ ok: true, token });
   } catch (e) {
     console.error("coaching proof upload failed", e);

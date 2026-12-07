@@ -68,7 +68,7 @@ export const profile: Profile = {
   initials: "AO",
   headline: "Petroleum Engineer @ Saudi Aramco",
   tagline:
-    "Petroleum engineer with 17+ years across reservoir management, well testing, and production optimization. Inventor on five US patents, and committed to delivering sustainable energy solutions.",
+    "Petroleum engineer with 17+ years across reservoir management, well testing, and production optimization. Inventor on five US patent filings (2 issued, 3 pending). Builds products with AI in the evenings and coaches others to do the same.",
   location: "Riyadh, Saudi Arabia",
   email: "abiolaonikoyi@gmail.com",
   photo: "/photo.jpg",
@@ -76,7 +76,7 @@ export const profile: Profile = {
   about: [
     "I'm a petroleum engineer in Saudi Aramco's Water Injection Unit, bringing over 17 years of expertise in reservoir management, well testing, and production optimization. My focus is on innovative solutions for efficient water injection and sustained reservoir performance.",
     "Prior experience at Shell gave me a strong foundation in wells and reservoir management, surveillance reviews, and intervention operations. I'm committed to delivering sustainable energy solutions by leveraging advanced technical skills and collaborating across functions to meet organisational objectives.",
-    "Alongside my engineering work I'm an inventor on five US patents and an active builder of entrepreneurial ventures.",
+    "Alongside my engineering work I'm an inventor on five US patent filings (2 issued, 3 pending) and an active builder of entrepreneurial ventures.",
   ],
 
   stats: [
@@ -106,7 +106,7 @@ export const profile: Profile = {
       highlights: [
         "Reservoir management and surveillance for water injection operations.",
         "Well testing, production optimization, and field development.",
-        "Inventor on five US patents filed with Saudi Aramco spanning well testing, flow measurement, and machine learning.",
+        "Inventor on five US patent filings with Saudi Aramco (2 issued, 3 pending), spanning well testing, flow measurement, and machine learning.",
       ],
     },
     {

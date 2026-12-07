@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { COACHING, SLOT_STORAGE_KEY } from "@/content/coaching";
+import { attribution } from "./track";
 
 // Step 3 of booking: after paying, the client uploads proof. Images are
 // downscaled in the browser (receipts stay readable at 1600px); PDFs go as-is
@@ -57,6 +58,7 @@ export function ProofForm() {
     () => sessionStorage.getItem(SLOT_STORAGE_KEY) ?? "",
     () => "",
   );
+  const opened = useRef(0);
   const [file, setFile] = useState<{ data: string; name: string } | null>(null);
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -105,6 +107,8 @@ export function ProofForm() {
           preferredSlot: fd.get("preferredSlot"),
           goal: fd.get("goal"),
           website: fd.get("website"),
+          elapsedMs: opened.current ? Date.now() - opened.current : 0,
+          ...attribution(),
           proofData: file.data,
           proofName: file.name,
         }),
@@ -120,7 +124,13 @@ export function ProofForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
+    <form
+      onSubmit={onSubmit}
+      onFocus={() => {
+        if (!opened.current) opened.current = Date.now();
+      }}
+      className="grid gap-x-10 gap-y-7 sm:grid-cols-2"
+    >
       <label className="block">
         <span className="ed-label">Your name</span>
         <input name="name" required maxLength={120} autoComplete="name" className={field} />

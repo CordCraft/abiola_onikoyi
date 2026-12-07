@@ -62,7 +62,7 @@ export const MENTORSHIP_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Who is the mentor?",
-    a: `${profile.name}, a petroleum engineer with 17+ years at Shell and Saudi Aramco and an inventor on five US patents.`,
+    a: `${profile.name}, a petroleum engineer with 17+ years at Shell and Saudi Aramco and an inventor on five US patent filings (2 issued, 3 pending).`,
   },
   {
     q: "How are results reported?",

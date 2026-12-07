@@ -18,6 +18,10 @@ export type PayRail = {
   /** Shown with a copy button when there is no link, e.g. an Interac e-mail. */
   payTo?: string;
   note: string;
+  /** The recommended rail, shown first and emphasised. */
+  primary?: boolean;
+  /** Shown under "Other ways to pay" instead of the main list. */
+  secondary?: boolean;
 };
 
 export const COACHING = {
@@ -41,20 +45,21 @@ export const COACHING = {
 
   payments: [
     {
-      id: "paypal",
-      name: "PayPal",
-      bestFor: "Anywhere PayPal works",
-      currencies: "USD +20",
-      href: "https://paypal.me/onikoyiabiola/100USD",
-      note: "Opens PayPal with USD 100 filled in.",
-    },
-    {
       id: "stripe",
       name: "Card (Stripe)",
       bestFor: "Visa, Mastercard, Amex, Apple Pay, Google Pay",
       currencies: "USD",
       href: "https://book.stripe.com/28E8wQ4zq4bJamXbYR2VG00",
-      note: "Secure card checkout for USD 100 per hour; choose 1 to 10 hours.",
+      note: "Secure card checkout for USD 100 per hour; choose 1 to 10 hours. The fastest way to book.",
+      primary: true,
+    },
+    {
+      id: "paypal",
+      name: "PayPal",
+      bestFor: "Anywhere PayPal works",
+      currencies: "USD",
+      href: "https://paypal.me/onikoyiabiola/100USD",
+      note: "Opens PayPal with USD 100 filled in.",
     },
     {
       id: "paystack",
@@ -79,6 +84,7 @@ export const COACHING = {
       currencies: "CAD",
       href: "",
       payTo: "abiolaonikoyi@gmail.com",
+      secondary: true,
       note: "Send the CAD equivalent of USD 100. Autodeposit, no security question needed.",
     },
     {
@@ -88,6 +94,7 @@ export const COACHING = {
       currencies: "USDT · ERC20",
       href: "",
       payTo: "0xa30e1e39fd3dbf8e60dde13c0bbddfa212f1b86d",
+      secondary: true,
       note: "Send 100 USDT on Ethereum (ERC20). Other coins or networks will be lost. Your wallet adds a network fee.",
     },
   ] as PayRail[],
@@ -111,11 +118,11 @@ export const COACHING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How much does it cost?",
-    a: "USD 100 for a one-hour session. You can pay by PayPal, card (Stripe), Paystack in naira, Wise bank transfer, Interac e-Transfer in Canada, or crypto (USDT on Ethereum, ERC20).",
+    a: "USD 100 for a one-hour session. The quickest way is card through Stripe. You can also pay by PayPal, Paystack in naira, Wise bank transfer, Interac e-Transfer in Canada, or crypto (USDT on Ethereum, ERC20).",
   },
   {
     q: "How do I book a session?",
-    a: "Pick a time that suits you, pay through any of the options on the page, then upload your proof of payment with your name and e-mail. Abiola checks the payment, usually within a few hours, and e-mails you a private link to book your slot on Calendly or Google Calendar. Slots can only be booked after payment is confirmed.",
+    a: "Pick a time that suits you, pay through any of the options on the page (card through Stripe is quickest), then upload your receipt with your name and e-mail. Abiola checks the payment, usually within a few hours, and e-mails you a private link to book your slot on Calendly or Google Calendar. Slots can only be booked after payment is confirmed.",
   },
   {
     q: "When are you available?",
@@ -123,7 +130,11 @@ export const COACHING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Who is the coach?",
-    a: "Abiola Onikoyi, a petroleum engineer with 17+ years at Shell and Saudi Aramco and an inventor on five US patents, who builds and runs his own products with AI in the evenings: live websites, a tax platform, a tutoring app, an AI assistant and the automations behind a short-let rental business.",
+    a: "Abiola Onikoyi, a petroleum engineer with 17+ years at Shell and Saudi Aramco and an inventor on five US patent filings (2 issued, 3 pending), who builds and runs his own products with AI in the evenings: live websites, a tax platform, a tutoring app, an AI assistant and the automations behind a short-let rental business.",
+  },
+  {
+    q: "What if the hour is not useful to me?",
+    a: "Then you get your money back. If you feel the session was not worth USD 100, tell me within 7 days and I refund the full amount, no questions and no forms.",
   },
   {
     q: "What if I need to reschedule?",

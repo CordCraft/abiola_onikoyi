@@ -261,7 +261,7 @@ export const JOURNEY: { when: string; title: string; body: string }[] = [
   {
     when: "2007 to 2026",
     title: "Banker, then engineer",
-    body: "Banking in Nigeria, then 17+ years in petroleum engineering at Shell and Saudi Aramco, and five US patents, one of them in machine learning.",
+    body: "Banking in Nigeria, then 17+ years in petroleum engineering at Shell and Saudi Aramco, and five US patent filings (2 issued, 3 pending), one of them in machine learning.",
   },
   {
     when: "June 2026",
