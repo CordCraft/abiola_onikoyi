@@ -185,6 +185,18 @@ export const BUILDS: Build[] = [
     hue: 45,
   },
   {
+    name: "Wigsmith",
+    tagline: "A hair label's online store and wig atelier",
+    what: "Storefront for hand-finished hair extensions shipped worldwide from Saudi Arabia, with a custom wig builder, revamp and care services, and a care guide.",
+    url: "https://wigsmith.com",
+    status: "live",
+    category: "Website",
+    started: "2026-10",
+    proof: ["Ships worldwide", "Custom wig builder"],
+    stack: ["React", "Vite", "Supabase"],
+    hue: 340,
+  },
+  {
     name: "Nikstalis Nigeria",
     tagline: "Upstream oil and gas company site",
     what: "Company website for a Nigerian upstream licence holder.",
