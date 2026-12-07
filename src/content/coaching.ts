@@ -52,9 +52,9 @@ export const COACHING = {
       id: "stripe",
       name: "Card (Stripe)",
       bestFor: "Visa, Mastercard, Amex, Apple Pay, Google Pay",
-      currencies: "USD, CAD",
-      href: "",
-      note: "Secure card checkout, billed from Canada.",
+      currencies: "USD",
+      href: "https://book.stripe.com/28E8wQ4zq4bJamXbYR2VG00",
+      note: "Secure card checkout for USD 100 per hour; choose 1 to 10 hours.",
     },
     {
       id: "paystack",
