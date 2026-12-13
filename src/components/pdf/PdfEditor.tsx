@@ -134,6 +134,7 @@ export function PdfEditor() {
   const [pending, setPending] = useState<Pending>(null);
   const [sigOpen, setSigOpen] = useState<null | "signature" | "initials">(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const [menuPos, setMenuPos] = useState({ left: 0, top: 0 });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -843,7 +844,12 @@ export function PdfEditor() {
     <div className="relative shrink-0">
       <button
         type="button"
-        onClick={() => setMenu(menu === id ? null : id)}
+        onClick={(e) => {
+          // The toolbar scrolls sideways, which would clip a normal dropdown, so the menu is placed on screen coordinates.
+          const r = e.currentTarget.getBoundingClientRect();
+          setMenuPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - 208)), top: r.bottom + 4 });
+          setMenu(menu === id ? null : id);
+        }}
         className={`flex flex-col items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-medium transition ${
           active ? "bg-teal-500/15 text-teal-300" : "text-zinc-300 hover:bg-zinc-800 hover:text-white"
         }`}
@@ -855,7 +861,10 @@ export function PdfEditor() {
         </span>
       </button>
       {menu === id && (
-        <div className="absolute left-0 top-full z-50 mt-1 min-w-[190px] rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl">
+        <div
+          className="fixed z-[70] min-w-[200px] rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl"
+          style={{ left: menuPos.left, top: menuPos.top }}
+        >
           {items.map((it) => (
             <button
               key={it.label}
