@@ -56,6 +56,7 @@ export async function buildLlmsTxt(full: boolean): Promise<string> {
   out.push("");
   out.push("## Key pages");
   out.push(`- [AI coach](${SITE_URL}/ai-coach): one-hour, hands-on AI coaching (USD ${COACHING.price.amount}), the products he has built with AI, booking and payment options`);
+  out.push(`- [Free PDF editor](${SITE_URL}/pdf-editor): edit existing PDF text, fill forms, sign, highlight, add images, whiteout and organise pages in the browser; free, no sign-up, files never leave the device`);
   out.push(`- [Profile](${SITE_URL}/): experience at Saudi Aramco and Shell, skills, US patents, education`);
   out.push(`- [Mentorship programme](${SITE_URL}/mentorship): three-month cohort mentorship for chemical engineering students`);
   out.push(`- [Mentorship outcomes](${SITE_URL}/mentorship/outcomes): verified achievements of past mentees, with totals`);

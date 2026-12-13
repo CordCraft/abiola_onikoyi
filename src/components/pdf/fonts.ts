@@ -1,0 +1,82 @@
+import type { FontKey, TextObj } from "./types";
+
+export const FONT_LABEL: Record<FontKey, string> = {
+  Helvetica: "Sans (Helvetica)",
+  Times: "Serif (Times)",
+  Courier: "Mono (Courier)",
+  Noto: "Noto Sans (all languages)",
+};
+
+export const FONT_CSS: Record<FontKey, string> = {
+  Helvetica: "Helvetica, Arial, 'Liberation Sans', sans-serif",
+  Times: "'Times New Roman', Times, 'Liberation Serif', serif",
+  Courier: "'Courier New', Courier, 'Liberation Mono', monospace",
+  Noto: "'PDFE Noto Sans', 'Noto Sans', sans-serif",
+};
+
+// Distance from the top of a 1.2 line box to the baseline, as a fraction of
+// the font size, for the browser fonts above. Used both on screen and when
+// writing the PDF so the text lands where the user sees it.
+export const BASELINE: Record<FontKey, number> = {
+  Helvetica: 0.947,
+  Times: 0.9375,
+  Courier: 0.866,
+  Noto: 0.988,
+};
+
+export const LINE_HEIGHT = 1.2;
+
+export const SIGNATURE_FONTS = [
+  { family: "PDFE Dancing", file: "/pdf-editor/fonts/DancingScript.ttf", label: "Flowing" },
+  { family: "PDFE Vibes", file: "/pdf-editor/fonts/GreatVibes.ttf", label: "Elegant" },
+  { family: "PDFE Caveat", file: "/pdf-editor/fonts/Caveat.ttf", label: "Handwritten" },
+];
+
+let fontsLoaded: Promise<void> | null = null;
+export function loadEditorFonts(): Promise<void> {
+  if (fontsLoaded) return fontsLoaded;
+  const faces = [
+    new FontFace("PDFE Noto Sans", "url(/pdf-editor/fonts/NotoSans-Regular.ttf)", { weight: "400" }),
+    new FontFace("PDFE Noto Sans", "url(/pdf-editor/fonts/NotoSans-Bold.ttf)", { weight: "700" }),
+    ...SIGNATURE_FONTS.map((f) => new FontFace(f.family, `url(${f.file})`)),
+  ];
+  fontsLoaded = Promise.all(
+    faces.map((f) =>
+      f
+        .load()
+        .then((loaded) => {
+          document.fonts.add(loaded);
+        })
+        .catch(() => undefined),
+    ),
+  ).then(() => undefined);
+  return fontsLoaded;
+}
+
+export function cssFont(o: Pick<TextObj, "font" | "bold" | "italic" | "size">, scale = 1) {
+  return `${o.italic ? "italic " : ""}${o.bold ? "700 " : "400 "}${o.size * scale}px ${FONT_CSS[o.font]}`;
+}
+
+let measureCtx: CanvasRenderingContext2D | null = null;
+export function measureTextObj(o: Pick<TextObj, "font" | "bold" | "italic" | "size" | "text">) {
+  if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+  const lines = o.text.split("\n");
+  let w = 0;
+  if (measureCtx) {
+    measureCtx.font = cssFont(o);
+    for (const l of lines) w = Math.max(w, measureCtx.measureText(l || " ").width);
+  }
+  return { w: Math.max(w, o.size * 0.5), h: lines.length * o.size * LINE_HEIGHT };
+}
+
+// Guess a family / weight / style from a PDF font name such as
+// "ABCDEF+Arial-BoldItalicMT" or the CSS family pdf.js reports.
+export function guessFont(name: string, family: string): { font: FontKey; bold: boolean; italic: boolean } {
+  const n = `${name} ${family}`.toLowerCase();
+  let font: FontKey = "Helvetica";
+  if (/courier|mono|consol|menlo/.test(n)) font = "Courier";
+  else if (/times|serif|georgia|garamond|cambria|minion|book|roman|palatino/.test(n) && !/sans/.test(n)) font = "Times";
+  const bold = /bold|black|heavy|semibold|demi|,b\b|-b\b/.test(n);
+  const italic = /italic|oblique|,i\b|-i\b/.test(n);
+  return { font, bold, italic };
+}
