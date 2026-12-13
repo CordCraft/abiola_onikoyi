@@ -1,7 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SIGNATURE_FONTS, loadEditorFonts } from "./fonts";
+import { initialsOf } from "./geometry";
+
+const NAME_KEY = "pdfe-name";
+function savedName() {
+  try {
+    return localStorage.getItem(NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
 
 const STORE = "pdfe-signatures";
 const INK = ["#111827", "#1d4ed8", "#b91c1c"];
@@ -58,15 +68,19 @@ function trimCanvas(src: HTMLCanvasElement): string | null {
 
 export function SignatureModal({
   title,
+  initials = false,
   onClose,
   onPick,
 }: {
   title: string;
+  initials?: boolean;
   onClose: () => void;
   onPick: (dataUrl: string) => void;
 }) {
   const [tab, setTab] = useState<"type" | "draw" | "upload">("type");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(savedName);
+  // Initials are made from the typed name, so people type it once for both.
+  const shown = initials ? initialsOf(name) : name;
   const [fontIdx, setFontIdx] = useState(0);
   const [ink, setInk] = useState(INK[0]);
   const [saved, setSaved] = useState<string[]>(() => loadSavedSignatures());
@@ -92,13 +106,18 @@ export function SignatureModal({
     setHasInk(false);
   }, [tab]);
 
+  // Added once (see useEscape in Dialogs.tsx for why).
+  const closeRef = useRef(onClose);
+  useLayoutEffect(() => {
+    closeRef.current = onClose;
+  });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") closeRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
 
   const point = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const c = e.currentTarget;
@@ -113,18 +132,23 @@ export function SignatureModal({
   };
 
   const fromTyped = () => {
-    if (!name.trim()) return;
+    if (!shown.trim()) return;
+    try {
+      localStorage.setItem(NAME_KEY, name.trim());
+    } catch {
+      /* ignore */
+    }
     const c = document.createElement("canvas");
     const fam = SIGNATURE_FONTS[fontIdx].family;
     const size = 120;
     const ctx = c.getContext("2d")!;
     ctx.font = `${size}px '${fam}'`;
-    c.width = Math.ceil(ctx.measureText(name).width + 60);
+    c.width = Math.ceil(ctx.measureText(shown).width + 60);
     c.height = Math.ceil(size * 1.8);
     ctx.font = `${size}px '${fam}'`;
     ctx.fillStyle = ink;
     ctx.textBaseline = "middle";
-    ctx.fillText(name, 30, c.height / 2);
+    ctx.fillText(shown, 30, c.height / 2);
     finish(trimCanvas(c));
   };
 
@@ -228,7 +252,8 @@ export function SignatureModal({
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Type your name"
+              placeholder={initials ? "Type your full name (initials are made for you)" : "Type your name"}
+              aria-label="Your name"
               className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-teal-400"
             />
             <div className="grid gap-2">
@@ -240,7 +265,7 @@ export function SignatureModal({
                   className={`flex h-16 items-center rounded-md border bg-white px-4 text-left text-3xl ${fontIdx === i ? "border-teal-400 ring-2 ring-teal-400/40" : "border-zinc-700"}`}
                   style={{ fontFamily: `'${f.family}'`, color: ink }}
                 >
-                  {name || "Your signature"}
+                  {shown || (initials ? "AB" : "Your signature")}
                 </button>
               ))}
             </div>
@@ -326,7 +351,7 @@ export function SignatureModal({
           </label>
           <button
             type="button"
-            disabled={(tab === "type" && !name.trim()) || (tab === "draw" && !hasInk) || (tab === "upload" && !uploaded)}
+            disabled={(tab === "type" && !shown.trim()) || (tab === "draw" && !hasInk) || (tab === "upload" && !uploaded)}
             onClick={() => {
               if (tab === "type") fromTyped();
               else if (tab === "draw") finish(trimCanvas(drawRef.current!));

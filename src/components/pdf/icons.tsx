@@ -36,6 +36,20 @@ const PATHS = {
   edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
   form: "M4 4h16v16H4zM8 9h8M8 13h8M8 17h4",
   lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3",
+  stamp: "M9 3h6v6l3 3H6l3-3zM5 15h14v3H5zM4 21h16",
+  note: "M5 4h14v11l-5 5H5zM14 20v-5h5",
+  redact: "M4 6h16v4H4zM4 14h10v4H4z",
+  crop: "M6 2v16h16M2 6h16v16",
+  scan: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10",
+  print: "M7 9V3h10v6M6 18H4v-8h16v8h-2M7 14h10v7H7z",
+  camera: "M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7z",
+  keyboard: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
+  field: "M3 7h18v10H3zM7 10v4",
+  front: "M8 8h12v12H8zM4 4h10v3M4 4v10h3",
+  back: "M4 4h12v12H4zM10 20h10V10",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+  text2: "M4 7h16M4 12h10M4 17h13",
+  save: "M5 4h11l3 3v13H5zM8 4v5h7M8 20v-6h8v6",
 } as const;
 
 export type IconName = keyof typeof PATHS;
