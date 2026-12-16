@@ -29,9 +29,22 @@ export function bookingPageUrl(token: string) {
 }
 
 /** Push + WhatsApp to the owner. Best effort; never throws. */
-export async function notifyProofSubmitted(r: { id: string; name: string; email: string; channel: string; preferredSlot: string | null }) {
+export async function notifyProofSubmitted(r: {
+  id: string;
+  name: string;
+  email: string;
+  channel: string;
+  preferredSlot: string | null;
+  role?: string | null;
+  companySize?: string | null;
+  goal?: string | null;
+}) {
   const title = "AI coaching payment to check";
-  const body = `${r.name} (${r.email}) says they paid by ${r.channel}${r.preferredSlot ? ` for ${r.preferredSlot}` : ""}. Check the money arrived, then approve.`;
+  const who = [r.role, r.companySize].filter(Boolean).join(", ");
+  const body =
+    `${r.name} (${r.email}) says they paid by ${r.channel}${r.preferredSlot ? ` for ${r.preferredSlot}` : ""}. Check the money arrived, then approve.` +
+    (who ? `\n${who}` : "") +
+    (r.goal ? `\nWants: ${r.goal.slice(0, 200)}` : "");
   const path = `/dashboard/coaching#${r.id}`;
   const results = await Promise.allSettled([
     sendPushToAll({ title, body, url: path, tag: `coaching-${r.id}`, kind: "other" }),

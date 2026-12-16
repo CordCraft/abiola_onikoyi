@@ -112,7 +112,7 @@ function Head({ n, label, children }: { n: string; label: string; children: Reac
   );
 }
 
-/** One payment option. The primary rail (card) gets the filled button. */
+/** One payment option. The primary rail (Wise) gets the filled button. */
 function PayRow({ p }: { p: PayRail }) {
   return (
     <div className="grid gap-3 border-b ed-rule py-6 last:border-b-0 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
@@ -137,7 +137,7 @@ function PayRow({ p }: { p: PayRail }) {
           >
             {p.primary ? (
               <>
-                Pay {`USD ${COACHING.price.amount}`} by card <span className="ed-arrow">↗</span>
+                {p.cta ?? "Pay now"} <span className="ed-arrow">↗</span>
               </>
             ) : (
               <span className="ed-link">Pay now ↗</span>
@@ -210,7 +210,7 @@ export default function AiCoachPage() {
           priceCurrency: COACHING.price.currency,
           availability: "https://schema.org/InStock",
           url: `${PAGE}#book`,
-          acceptedPaymentMethod: ["PayPal", "Credit card (Stripe)", "Paystack", "Wise bank transfer", "Interac e-Transfer", "Cryptocurrency (USDT, ERC20)"],
+          acceptedPaymentMethod: ["Wise bank transfer", "PayPal", "Paystack", "Interac e-Transfer", "Cryptocurrency (USDT, ERC20)"],
           eligibleDuration: { "@type": "QuantitativeValue", value: 1, unitCode: "HUR" },
         },
         knowsAbout: ["Claude", "ChatGPT", "Claude Code", "AI agents", "prompt engineering", "no-code app building", "AI automation", "WhatsApp automation", "small business AI"],
@@ -459,7 +459,7 @@ export default function AiCoachPage() {
               <ol className="mt-10 grid border-t ed-rule sm:grid-cols-3">
                 {[
                   ["1", "Pick a time", "Choose an evening above, in your own time zone."],
-                  ["2", "Pay and send proof", "Pay any way below, then upload the receipt."],
+                  ["2", "Pay and send proof", "Pay with Wise or any way below, then upload the receipt and answer three quick questions."],
                   ["3", "Get your booking link", "Once I confirm the payment, you book the slot on Calendly or Google Calendar."],
                 ].map(([n, t, d], i) => (
                   <li key={n} className={`border-b ed-rule py-5 ${i > 0 ? "sm:border-l sm:pl-6" : ""} ${i < 2 ? "sm:pr-6" : ""}`}>

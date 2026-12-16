@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { COACHING, SLOT_STORAGE_KEY } from "@/content/coaching";
+import { COACHING, COMPANY_SIZES, SLOT_STORAGE_KEY } from "@/content/coaching";
 import { attribution } from "./track";
 
 // Step 3 of booking: after paying, the client uploads proof. Images are
@@ -106,6 +106,8 @@ export function ProofForm() {
           reference: fd.get("reference"),
           preferredSlot: fd.get("preferredSlot"),
           goal: fd.get("goal"),
+          role: fd.get("role"),
+          companySize: fd.get("companySize"),
           website: fd.get("website"),
           elapsedMs: opened.current ? Date.now() - opened.current : 0,
           ...attribution(),
@@ -169,9 +171,40 @@ export function ProofForm() {
           className={field}
         />
       </label>
+      <label className="block">
+        <span className="ed-label">What do you do?</span>
+        <input
+          name="role"
+          required
+          maxLength={200}
+          autoComplete="organization-title"
+          placeholder="e.g. Owner of a cleaning company, HR lead at a bank"
+          className={field}
+        />
+      </label>
+      <label className="block">
+        <span className="ed-label">Size of your team</span>
+        <select name="companySize" required defaultValue="" className={`${field} [&>option]:text-black`}>
+          <option value="" disabled>
+            Choose one
+          </option>
+          {COMPANY_SIZES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="block sm:col-span-2">
-        <span className="ed-label">What do you want to achieve with AI? (optional)</span>
-        <textarea name="goal" rows={2} maxLength={1000} className={`${field} resize-none`} />
+        <span className="ed-label">What do you want AI to take off your plate?</span>
+        <textarea
+          name="goal"
+          required
+          rows={2}
+          maxLength={1000}
+          placeholder="The task, report or headache you would hand over first"
+          className={`${field} resize-none`}
+        />
       </label>
       <label className="hidden" aria-hidden="true">
         Website <input name="website" tabIndex={-1} autoComplete="off" />

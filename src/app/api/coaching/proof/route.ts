@@ -1,8 +1,9 @@
 import { after } from "next/server";
 import { createRequest, recentCount } from "@/lib/coaching/store";
 import { notifyProofSubmitted } from "@/lib/coaching/notify";
-import { COACHING } from "@/content/coaching";
+import { COACHING, COMPANY_SIZES } from "@/content/coaching";
 import { bump, countryFrom, label } from "@/lib/coaching/growth";
+import { PROSPECT_ID, recordBooked } from "@/lib/coaching/prospects";
 
 // Public: a client uploads proof of payment for an AI coaching session.
 // Lives under /api/* so the auth proxy leaves it alone. The file arrives as a
@@ -10,6 +11,7 @@ import { bump, countryFrom, label } from "@/lib/coaching/growth";
 // keeps the body far below Netlify's ~6MB request limit.
 
 const CHANNELS = new Set(COACHING.payments.map((p) => p.name));
+const SIZES = new Set<string>(COMPANY_SIZES);
 const MAX_PROOF_CHARS = 4_200_000; // ~3MB of file once base64 encoded
 const OK_HEAD = /^data:(image\/(jpeg|png|webp)|application\/pdf);base64,/;
 const B64 = /^[A-Za-z0-9+/=]+$/;
@@ -43,6 +45,13 @@ export async function POST(req: Request) {
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     return Response.json({ error: "Please add a valid e-mail address." }, { status: 400 });
   if (!channel || !CHANNELS.has(channel)) return Response.json({ error: "Please choose how you paid." }, { status: 400 });
+  const role = clean(body.role, 200);
+  const companySize = clean(body.companySize, 40);
+  const goal = clean(body.goal, 1000);
+  if (!role) return Response.json({ error: "Please tell me what you do." }, { status: 400 });
+  if (!companySize || !SIZES.has(companySize))
+    return Response.json({ error: "Please choose the size of your team." }, { status: 400 });
+  if (!goal) return Response.json({ error: "Please tell me what you want AI to help with." }, { status: 400 });
   if (!proofData) return Response.json({ error: "Please attach your proof of payment." }, { status: 400 });
   if (proofData.length > MAX_PROOF_CHARS)
     return Response.json({ error: "That file is too large. Please send a screenshot or a PDF under 3 MB." }, { status: 413 });
@@ -62,14 +71,16 @@ export async function POST(req: Request) {
       channel,
       reference: clean(body.reference, 200),
       preferredSlot: clean(body.preferredSlot, 240),
-      goal: clean(body.goal, 1000),
+      goal,
+      role,
+      companySize,
       proofData,
       proofName: clean(body.proofName, 200),
       proofType: proofData.slice(5, proofData.indexOf(";")),
     };
     const { id, token } = await createRequest(input);
     after(async () => {
-      await notifyProofSubmitted({ id, name, email, channel, preferredSlot: input.preferredSlot });
+      await notifyProofSubmitted({ id, name, email, channel, preferredSlot: input.preferredSlot, role, companySize, goal });
       await bump({
         event: "proof_sent",
         detail: label(channel, 40),
@@ -77,6 +88,8 @@ export async function POST(req: Request) {
         campaign: label(body.campaign),
         country: countryFrom(req),
       }).catch((e) => console.error("coaching stat failed", e));
+      const campaign = label(body.campaign);
+      if (PROSPECT_ID.test(campaign)) await recordBooked(campaign).catch((e) => console.error("prospect booked failed", e));
     });
     return Response.json({ ok: true, token });
   } catch (e) {

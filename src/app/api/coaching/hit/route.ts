@@ -1,4 +1,5 @@
 import { bump, countryFrom, EVENTS, label } from "@/lib/coaching/growth";
+import { PROSPECT_ID, recordClick } from "@/lib/coaching/prospects";
 
 // Public beacon for /ai-coach analytics (navigator.sendBeacon posts text).
 // One aggregated counter per event; never stores IPs or anything personal.
@@ -16,6 +17,9 @@ export async function POST(req: Request) {
         campaign: label(body.campaign),
         country: countryFrom(req),
       });
+      // A visit from a lead engine link (utm_campaign = prospect id).
+      const campaign = label(body.campaign);
+      if (event === "view" && PROSPECT_ID.test(campaign)) await recordClick(campaign);
     }
   } catch (e) {
     console.error("coaching hit failed", e);
