@@ -18,6 +18,8 @@ export type PayRail = {
   /** Shown with a copy button when there is no link, e.g. an Interac e-mail. */
   payTo?: string;
   note: string;
+  /** Button text for the primary rail. */
+  cta?: string;
   /** The recommended rail, shown first and emphasised. */
   primary?: boolean;
   /** Shown under "Other ways to pay" instead of the main list. */
@@ -45,18 +47,22 @@ export const COACHING = {
 
   payments: [
     {
-      id: "stripe",
-      name: "Card (Stripe)",
-      bestFor: "Visa, Mastercard, Amex, Apple Pay, Google Pay",
-      currencies: "USD",
-      href: "https://book.stripe.com/28E8wQ4zq4bJamXbYR2VG00",
-      note: "Secure card checkout for USD 100 per hour; choose 1 to 10 hours. The fastest way to book.",
+      // Wise is the main rail (no Stripe). The pay/me link takes bank transfers
+      // and Wise balances. Once Wise Business card payments are approved, put
+      // the card payment link here and set cta to "Pay USD 100 by card".
+      id: "wise",
+      name: "Wise",
+      bestFor: "Bank transfer or Wise balance from almost any country",
+      currencies: "USD, CAD, GBP, EUR",
+      href: "https://wise.com/pay/me/abiolao50",
+      note: "Low fees, your own currency. Enter USD 100 (or the same amount in your currency) and put your name in the reference.",
+      cta: "Pay USD 100 with Wise",
       primary: true,
     },
     {
       id: "paypal",
       name: "PayPal",
-      bestFor: "Anywhere PayPal works",
+      bestFor: "Card or PayPal balance, anywhere PayPal works",
       currencies: "USD",
       href: "https://paypal.me/onikoyiabiola/100USD",
       note: "Opens PayPal with USD 100 filled in.",
@@ -68,14 +74,6 @@ export const COACHING = {
       currencies: "NGN 140,000",
       href: "https://paystack.shop/pay/ai-coaching-abiola",
       note: "Pay NGN 140,000 by card, bank transfer or USSD.",
-    },
-    {
-      id: "wise",
-      name: "Wise",
-      bestFor: "Low-fee bank transfer from almost any country",
-      currencies: "USD, CAD, GBP, EUR",
-      href: "https://wise.com/pay/me/abiolao50",
-      note: "Pay from your bank or card in your own currency; enter USD 100.",
     },
     {
       id: "interac",
@@ -100,6 +98,9 @@ export const COACHING = {
   ] as PayRail[],
 };
 
+/** Qualifying question: how big is the team the client works in. */
+export const COMPANY_SIZES = ["Just me", "2 to 10 people", "11 to 50 people", "51 to 200 people", "More than 200 people"] as const;
+
 /** The chosen slot travels from the slot picker to the proof form. */
 export const SLOT_STORAGE_KEY = "coach-slot";
 
@@ -118,11 +119,11 @@ export const COACHING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How much does it cost?",
-    a: "USD 100 for a one-hour session. The quickest way is card through Stripe. You can also pay by PayPal, Paystack in naira, Wise bank transfer, Interac e-Transfer in Canada, or crypto (USDT on Ethereum, ERC20).",
+    a: "USD 100 for a one-hour session. The easiest way is Wise, from your bank in your own currency. You can also pay by PayPal (card or balance), Paystack in naira, Interac e-Transfer in Canada, or crypto (USDT on Ethereum, ERC20).",
   },
   {
     q: "How do I book a session?",
-    a: "Pick a time that suits you, pay through any of the options on the page (card through Stripe is quickest), then upload your receipt with your name and e-mail. Abiola checks the payment, usually within a few hours, and e-mails you a private link to book your slot on Calendly or Google Calendar. Slots can only be booked after payment is confirmed.",
+    a: "Pick a time that suits you, pay through any of the options on the page (Wise is easiest), then upload your receipt with your name, e-mail and three quick answers about you and your goal. Abiola checks the payment, usually within a few hours, and e-mails you a private link to book your slot on Calendly or Google Calendar. Slots can only be booked after payment is confirmed.",
   },
   {
     q: "When are you available?",

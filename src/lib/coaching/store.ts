@@ -19,6 +19,9 @@ export type CoachingRequest = {
   reference: string | null;
   preferredSlot: string | null;
   goal: string | null;
+  /** Qualifying answers: what they do, and how big their team is. */
+  role: string | null;
+  companySize: string | null;
   proofName: string | null;
   proofType: string | null;
   status: CoachingStatus;
@@ -28,7 +31,7 @@ export type CoachingRequest = {
   decidedAt: Date | null;
 };
 
-const COLS = `"id","token","name","email","channel","reference","preferredSlot","goal","proofName","proofType","status","decisionNote","emailedAt","createdAt","decidedAt"`;
+const COLS = `"id","token","name","email","channel","reference","preferredSlot","goal","role","companySize","proofName","proofType","status","decisionNote","emailedAt","createdAt","decidedAt"`;
 
 const DDL = [
   `CREATE TABLE IF NOT EXISTS "CoachingRequest" (
@@ -60,6 +63,14 @@ let ready: Promise<void> | null = null;
 export function ensureCoachingTables(): Promise<void> {
   ready ??= (async () => {
     for (const sql of DDL) await prisma.$executeRawUnsafe(sql);
+    // Columns added after launch (qualifying questions, Dec 2026).
+    for (const col of ["role", "companySize"]) {
+      try {
+        await prisma.$executeRawUnsafe(`ALTER TABLE "CoachingRequest" ADD COLUMN IF NOT EXISTS "${col}" TEXT`);
+      } catch {
+        /* SQLite has no IF NOT EXISTS for columns */
+      }
+    }
     try {
       await prisma.$executeRawUnsafe(`ALTER TABLE "CoachingRequest" ENABLE ROW LEVEL SECURITY`);
     } catch {
@@ -79,6 +90,8 @@ export async function createRequest(input: {
   reference: string | null;
   preferredSlot: string | null;
   goal: string | null;
+  role: string | null;
+  companySize: string | null;
   proofData: string;
   proofName: string | null;
   proofType: string | null;
@@ -87,8 +100,8 @@ export async function createRequest(input: {
   const id = `cr_${randomBytes(9).toString("base64url")}`;
   const token = randomBytes(24).toString("base64url");
   await prisma.$executeRaw`
-    INSERT INTO "CoachingRequest" ("id","token","name","email","channel","reference","preferredSlot","goal","proofData","proofName","proofType")
-    VALUES (${id}, ${token}, ${input.name}, ${input.email}, ${input.channel}, ${input.reference}, ${input.preferredSlot}, ${input.goal}, ${input.proofData}, ${input.proofName}, ${input.proofType})`;
+    INSERT INTO "CoachingRequest" ("id","token","name","email","channel","reference","preferredSlot","goal","role","companySize","proofData","proofName","proofType")
+    VALUES (${id}, ${token}, ${input.name}, ${input.email}, ${input.channel}, ${input.reference}, ${input.preferredSlot}, ${input.goal}, ${input.role}, ${input.companySize}, ${input.proofData}, ${input.proofName}, ${input.proofType})`;
   return { id, token };
 }
 
