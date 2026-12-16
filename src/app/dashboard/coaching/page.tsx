@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { listRequests, type CoachingRequest } from "@/lib/coaching/store";
 import { approvalEmail, bookingLinks, bookingPageUrl, mailto } from "@/lib/coaching/notify";
@@ -35,7 +36,12 @@ export default async function CoachingAdminPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">AI coaching payments</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">AI coaching payments</h1>
+          <Link href="/dashboard/coaching/prospects" className="text-sm font-medium text-blue-700 hover:underline">
+            Leads to contact →
+          </Link>
+        </div>
         <p className="mt-1 text-sm text-zinc-600">
           Clients upload proof on /ai-coach. Check the money arrived (Wise, PayPal, Paystack, Interac or the USDT
           wallet), then approve: they get an e-mail from your Gmail with their private booking page.{" "}

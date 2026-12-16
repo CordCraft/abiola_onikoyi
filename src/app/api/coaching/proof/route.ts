@@ -3,6 +3,7 @@ import { createRequest, recentCount } from "@/lib/coaching/store";
 import { notifyProofSubmitted } from "@/lib/coaching/notify";
 import { COACHING, COMPANY_SIZES } from "@/content/coaching";
 import { bump, countryFrom, label } from "@/lib/coaching/growth";
+import { PROSPECT_ID, recordBooked } from "@/lib/coaching/prospects";
 
 // Public: a client uploads proof of payment for an AI coaching session.
 // Lives under /api/* so the auth proxy leaves it alone. The file arrives as a
@@ -87,6 +88,8 @@ export async function POST(req: Request) {
         campaign: label(body.campaign),
         country: countryFrom(req),
       }).catch((e) => console.error("coaching stat failed", e));
+      const campaign = label(body.campaign);
+      if (PROSPECT_ID.test(campaign)) await recordBooked(campaign).catch((e) => console.error("prospect booked failed", e));
     });
     return Response.json({ ok: true, token });
   } catch (e) {
